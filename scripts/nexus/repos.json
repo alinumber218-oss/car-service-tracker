@@ -1,0 +1,35 @@
+{
+  "blobStore": "default",
+  "repositories": [
+    {"name": "npmjs-proxy", "format": "npm", "type": "proxy", "remoteUrl": "https://registry.npmjs.org", "use": "npm packages"},
+    {"name": "npm-hosted", "format": "npm", "type": "hosted", "use": "our own npm packages, such as shared-types"},
+    {"name": "npm-group", "format": "npm", "type": "group", "members": ["npm-hosted", "npmjs-proxy"], "use": "the one npm address for builds"},
+
+    {"name": "maven-google", "format": "maven", "type": "proxy", "remoteUrl": "https://dl.google.com/dl/android/maven2/", "versionPolicy": "RELEASE", "use": "Android libraries"},
+    {"name": "maven-gradle-plugins", "format": "maven", "type": "proxy", "remoteUrl": "https://plugins.gradle.org/m2/", "versionPolicy": "RELEASE", "use": "Gradle plugins"},
+    {"name": "maven-android", "format": "maven", "type": "group", "members": ["maven-releases", "maven-central", "maven-google", "maven-gradle-plugins"], "use": "the one Maven address for Android builds"},
+
+    {"name": "docker-hub-proxy", "format": "docker", "type": "proxy", "remoteUrl": "https://registry-1.docker.io", "dockerIndex": "HUB", "use": "Docker Hub images"},
+    {"name": "ghcr-proxy", "format": "docker", "type": "proxy", "remoteUrl": "https://ghcr.io", "dockerIndex": "REGISTRY", "use": "GitHub Container Registry images"},
+    {"name": "quay-proxy", "format": "docker", "type": "proxy", "remoteUrl": "https://quay.io", "dockerIndex": "REGISTRY", "use": "Quay images"},
+    {"name": "k8s-registry-proxy", "format": "docker", "type": "proxy", "remoteUrl": "https://registry.k8s.io", "dockerIndex": "REGISTRY", "use": "Kubernetes images"},
+    {"name": "docker-hosted", "format": "docker", "type": "hosted", "httpPort": 8083, "use": "our own images (push here)"},
+    {"name": "docker-group", "format": "docker", "type": "group", "httpPort": 8082, "members": ["docker-hosted", "docker-hub-proxy", "ghcr-proxy", "quay-proxy", "k8s-registry-proxy"], "use": "the one Docker address for pulls"},
+
+    {"name": "helm-hosted", "format": "helm", "type": "hosted", "use": "our own Helm charts"},
+    {"name": "helm-hashicorp-proxy", "format": "helm", "type": "proxy", "remoteUrl": "https://helm.releases.hashicorp.com", "use": "Vault chart"},
+    {"name": "helm-gitlab-proxy", "format": "helm", "type": "proxy", "remoteUrl": "https://charts.gitlab.io", "use": "GitLab Runner chart"},
+
+    {"name": "raw-gradle-dist-proxy", "format": "raw", "type": "proxy", "remoteUrl": "https://services.gradle.org/distributions/", "use": "Gradle itself"},
+    {"name": "raw-hosted", "format": "raw", "type": "hosted", "use": "loose files"}
+  ],
+  "checks": [
+    {"name": "npm through the group", "path": "/repository/npm-group/is-number"},
+    {"name": "Maven Central through the Android group", "path": "/repository/maven-android/junit/junit/4.13.2/junit-4.13.2.pom"},
+    {"name": "Google Maven through the Android group", "path": "/repository/maven-android/androidx/core/core/maven-metadata.xml"},
+    {"name": "Gradle plugin portal through the Android group", "path": "/repository/maven-android/org/gradle/kotlin/kotlin-dsl/org.gradle.kotlin.kotlin-dsl.gradle.plugin/maven-metadata.xml"},
+    {"name": "Helm index (HashiCorp)", "path": "/repository/helm-hashicorp-proxy/index.yaml"},
+    {"name": "Gradle download", "path": "/repository/raw-gradle-dist-proxy/gradle-8.10.2-bin.zip.sha256"},
+    {"name": "Docker registry answers", "docker_group": true}
+  ]
+}
