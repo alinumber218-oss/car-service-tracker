@@ -60,6 +60,12 @@ environment variables for this. Put the following in `~/.gradle/gradle.propertie
     systemProp.gradle.wrapperPassword=<password>
 
 ## Docker images
+The Dockerfiles must be built from the **repository root** (the services are npm
+workspaces sharing one lockfile and `libs/shared-types`):
+`docker build -f services/core-service/Dockerfile ... .` - or run
+`./scripts/linux/k8s-build-images.sh`. Building inside `services/<name>` fails
+with `"/tsconfig.json": not found`-style errors. Images use Node 24 LTS.
+
 Dockerfiles default to `BASE_REGISTRY=ali-devops:8082/library`. Needs
 `ali-devops:8082` in Docker's insecure-registries list and
 `docker login ali-devops:8082` (user `builder`). To bypass Nexus once:

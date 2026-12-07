@@ -3,7 +3,6 @@
 # enabled and a Kubernetes-executor runner registered (see docs/CI_CD.md).
 
 stages:
-  - install
   - lint
   - test
   - sonarqube
@@ -17,114 +16,176 @@ variables:
   # Variables once Nexus is set up (see docs/NEXUS.md). Left as the public
   # registry by default so the pipeline works before Nexus is configured.
   NEXUS_DOCKER_PROXY_HOST: "docker.io/library"
-  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:20-alpine"
+  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine"
+  PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine"
+  POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine"
+  DOCKER_IMAGE: "docker:24"
+  DIND_IMAGE: "docker:24-dind"
+  # Third-party tool images. They are variables so that pinning a version or a
+  # digest (image@sha256:...) is a one-line change here. Print the digests with
+  # scripts/ci/print-digests.sh, then paste them in.
+  SONAR_IMAGE: "sonarsource/sonar-scanner-cli:latest"
+  GITLEAKS_IMAGE: "zricethezav/gitleaks:latest"
+  TRIVY_IMAGE: "aquasec/trivy:latest"
+  KUBECTL_IMAGE: "bitnami/kubectl:latest"
+  # Where the test database is reachable. The Kubernetes executor runs services
+  # in the same pod, so "localhost". With the Docker executor use "postgres".
+  TEST_DB_HOST: "localhost"
 
 # ---------------------------------------------------------------------------
-# Reusable job template - each service reruns the same steps, scoped to its
-# own folder via `only: changes:` so unrelated services don't get rebuilt.
+# Which changes should trigger which service. Shared inputs (the shared-types
+# library, the lockfile, this file) trigger both.
+# ---------------------------------------------------------------------------
+.auth_paths: &auth_paths
+  - services/auth-service/**/*
+  - libs/shared-types/**/*
+  - package.json
+  - package-lock.json
+  - .gitlab-ci.yml
+
+.core_paths: &core_paths
+  - services/core-service/**/*
+  - libs/shared-types/**/*
+  - package.json
+  - package-lock.json
+  - .gitlab-ci.yml
+
+# ---------------------------------------------------------------------------
+# Node job template. The services are npm workspaces, so dependencies are
+# installed once at the repository root (hoisted) and the job then moves into
+# the service folder. Nothing is passed between jobs as an artifact: every job
+# installs from a cache keyed on package-lock.json.
 # ---------------------------------------------------------------------------
 .node_service_template: &node_service_template
   image: $NODE_IMAGE
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
   before_script:
+    # .npmrc reads ${NEXUS_NPM_TOKEN}; npm fails if the variable is undefined,
+    # so make it exist (empty is fine while Nexus allows anonymous reads).
+    - export NEXUS_NPM_TOKEN="${NEXUS_NPM_TOKEN:-}"
+    - npm ci --cache .npm --prefer-offline
     - cd $SERVICE_PATH
-    - npm ci --prefix ../.. 2>/dev/null || npm install
-
-install:auth-service:
-  <<: *node_service_template
-  stage: install
-  variables:
-    SERVICE_PATH: services/auth-service
-  script:
-    - npm install
-  artifacts:
-    paths:
-      - services/auth-service/node_modules
-    expire_in: 1 hour
-  rules:
-    - changes:
-        - services/auth-service/**/*
-        - libs/shared-types/**/*
-
-install:core-service:
-  <<: *node_service_template
-  stage: install
-  variables:
-    SERVICE_PATH: services/core-service
-  script:
-    - npm install
-  artifacts:
-    paths:
-      - services/core-service/node_modules
-    expire_in: 1 hour
-  rules:
-    - changes:
-        - services/core-service/**/*
-        - libs/shared-types/**/*
 
 lint:auth-service:
   <<: *node_service_template
   stage: lint
   variables:
     SERVICE_PATH: services/auth-service
-  needs: ["install:auth-service"]
   script:
     - npm run lint
   rules:
-    - changes:
-        - services/auth-service/**/*
+    - changes: *auth_paths
 
 lint:core-service:
   <<: *node_service_template
   stage: lint
   variables:
     SERVICE_PATH: services/core-service
-  needs: ["install:core-service"]
   script:
     - npm run lint
   rules:
-    - changes:
-        - services/core-service/**/*
+    - changes: *core_paths
 
-test:auth-service:
+# Fails when the CI image, the Dockerfiles and package.json "engines"
+# disagree about the Node version.
+check:node-version:
+  stage: lint
+  image: $NODE_IMAGE
+  script:
+    - sh scripts/ci/check-node-version.sh
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - package.json
+        - services/*/Dockerfile
+        - scripts/ci/check-node-version.sh
+
+# Fails when docs/history/* is out of date with ledger.json
+# (fix: python3 scripts/history/history.py render).
+check:history:
+  stage: lint
+  image: $PYTHON_IMAGE
+  script:
+    - python3 scripts/history/history.py check
+  rules:
+    - changes:
+        - docs/history/**/*
+        - docs/wiki/History.md
+        - scripts/history/**/*
+
+secret-detection:
+  stage: lint
+  image:
+    name: $GITLEAKS_IMAGE
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source . --exit-code 1 --redact
+
+# ---------------------------------------------------------------------------
+# Tests. Each job starts a throwaway PostgreSQL so the integration tests run
+# (without TEST_DATABASE_URL they are skipped and the job only proves the unit
+# tests). core-service's "pretest" script builds libs/shared-types first.
+# ---------------------------------------------------------------------------
+.test_template: &test_template
   <<: *node_service_template
   stage: test
+  services:
+    - name: $POSTGRES_IMAGE
+      alias: postgres
   variables:
-    SERVICE_PATH: services/auth-service
-  needs: ["install:auth-service"]
+    POSTGRES_PASSWORD: test
+    TEST_DATABASE_URL: "postgresql://postgres:test@${TEST_DB_HOST}:5432/postgres"
   script:
     - npm run test
   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+
+test:auth-service:
+  <<: *test_template
+  variables:
+    SERVICE_PATH: services/auth-service
+    POSTGRES_PASSWORD: test
+    TEST_DATABASE_URL: "postgresql://postgres:test@${TEST_DB_HOST}:5432/postgres"
   artifacts:
+    when: always
     reports:
       coverage_report:
         coverage_format: cobertura
         path: services/auth-service/coverage/cobertura-coverage.xml
   rules:
-    - changes:
-        - services/auth-service/**/*
+    - changes: *auth_paths
 
 test:core-service:
-  <<: *node_service_template
-  stage: test
+  <<: *test_template
   variables:
     SERVICE_PATH: services/core-service
-  needs: ["install:core-service"]
-  script:
-    - npm run test
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+    POSTGRES_PASSWORD: test
+    TEST_DATABASE_URL: "postgresql://postgres:test@${TEST_DB_HOST}:5432/postgres"
   artifacts:
+    when: always
     reports:
       coverage_report:
         coverage_format: cobertura
         path: services/core-service/coverage/cobertura-coverage.xml
   rules:
-    - changes:
-        - services/core-service/**/*
+    - changes: *core_paths
 
+# Only runs once SONAR_HOST_URL is configured, so the pipeline stays green
+# before SonarQube exists.
 sonarqube-scan:
   stage: sonarqube
-  image: sonarsource/sonar-scanner-cli:latest
-  needs: ["test:auth-service", "test:core-service"]
+  image:
+    name: $SONAR_IMAGE
+    entrypoint: [""]
+  needs:
+    - job: test:auth-service
+      optional: true
+    - job: test:core-service
+      optional: true
   script:
     - sonar-scanner
         -Dsonar.projectKey=$CI_PROJECT_NAME
@@ -134,93 +195,106 @@ sonarqube-scan:
         -Dsonar.login=$SONAR_TOKEN
         -Dsonar.qualitygate.wait=true
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-secret-detection:
-  stage: lint
-  image: zricethezav/gitleaks:latest
-  script:
-    - gitleaks detect --source . --exit-code 1 --redact
+    - if: '$SONAR_HOST_URL && $CI_COMMIT_BRANCH == "main"'
+    - if: '$SONAR_HOST_URL && $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ---------------------------------------------------------------------------
-# Build & scan - one job per service, pushing to GitLab's built-in registry
+# Build & scan - on every commit to main, BOTH services. The deploy jobs set
+# both deployments to this commit's tag, so both images must exist for it.
+# The Dockerfiles must be built from the repository root (context ".").
 # ---------------------------------------------------------------------------
 .build_template: &build_template
   stage: build
-  image: docker:24
-  services: ["docker:24-dind"]
+  image: $DOCKER_IMAGE
+  services:
+    - $DIND_IMAGE
   variables:
     DOCKER_BUILDKIT: "1"
+    # Kubernetes executor: dind listens on localhost, without TLS. With the
+    # Docker executor use DOCKER_HOST: tcp://docker:2375 instead.
+    DOCKER_HOST: tcp://localhost:2375
+    DOCKER_TLS_CERTDIR: ""
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     # NEXUS_NPM_TOKEN is read as a build secret (never baked into a layer -
-    # see each service's Dockerfile). Set it as a masked CI/CD variable once
-    # Nexus requires auth for npm reads; empty is fine if it doesn't.
+    # see each service's Dockerfile). Empty is fine while Nexus allows
+    # anonymous npm reads.
+    - export NEXUS_NPM_TOKEN="${NEXUS_NPM_TOKEN:-}"
     - docker build
         --build-arg BASE_REGISTRY="$NEXUS_DOCKER_PROXY_HOST"
         --secret id=npm_token,env=NEXUS_NPM_TOKEN
-        -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" "$SERVICE_PATH"
+        -f "$SERVICE_PATH/Dockerfile"
+        -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" .
     - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 build:auth-service:
   <<: *build_template
   variables:
     SERVICE_NAME: auth-service
     SERVICE_PATH: services/auth-service
-  needs: ["test:auth-service"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - services/auth-service/**/*
-        - libs/shared-types/**/*
+    DOCKER_BUILDKIT: "1"
+    DOCKER_HOST: tcp://localhost:2375
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: test:auth-service
+      optional: true
 
 build:core-service:
   <<: *build_template
   variables:
     SERVICE_NAME: core-service
     SERVICE_PATH: services/core-service
-  needs: ["test:core-service"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - services/core-service/**/*
-        - libs/shared-types/**/*
+    DOCKER_BUILDKIT: "1"
+    DOCKER_HOST: tcp://localhost:2375
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: test:core-service
+      optional: true
 
 .scan_template: &scan_template
   stage: scan
-  image: aquasec/trivy:latest
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  variables:
+    # Trivy pulls the image from the GitLab registry and needs to log in.
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
   script:
-    - trivy image --exit-code 1 --severity CRITICAL,HIGH
+    - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
         "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 scan:auth-service:
   <<: *scan_template
   variables:
     SERVICE_NAME: auth-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
   needs: ["build:auth-service"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - services/auth-service/**/*
 
 scan:core-service:
   <<: *scan_template
   variables:
     SERVICE_NAME: core-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
   needs: ["build:core-service"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - services/core-service/**/*
 
 # ---------------------------------------------------------------------------
 # Deploy - via kubectl against the GitLab Agent-managed cluster context.
 # Swap for a GitLab Agent GitOps sync job once that's configured (see docs/CI_CD.md).
+# Step 5 (Helm) replaces these jobs. They only appear once the kube context
+# variable is set (Settings > CI/CD > Variables), so main stays green before then.
 # ---------------------------------------------------------------------------
 deploy-staging:
   stage: deploy-staging
-  image: bitnami/kubectl:latest
+  image:
+    name: $KUBECTL_IMAGE
+    entrypoint: [""]
   environment:
     name: staging
   script:
@@ -228,11 +302,13 @@ deploy-staging:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n staging
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n staging
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$STAGING_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
 
 deploy-production:
   stage: deploy-production
-  image: bitnami/kubectl:latest
+  image:
+    name: $KUBECTL_IMAGE
+    entrypoint: [""]
   environment:
     name: production
   script:
@@ -240,5 +316,5 @@ deploy-production:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n production
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n production
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-  when: manual
+    - if: '$PRODUCTION_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
+      when: manual

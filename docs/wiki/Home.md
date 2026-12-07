@@ -7,3 +7,5 @@ Vehicle service history app for Android and iOS.
 - [Environment](Environment)
 - [Decisions](Decisions)
 - [Working agreement](Working-Agreement)
+- [History](History)
+- [Nexus](Nexus)

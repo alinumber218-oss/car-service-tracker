@@ -27,6 +27,17 @@ Run these on the Mac, from the project root. Needs Python 3 only.
 
        python3 scripts/gitlab/bootstrap.py release --milestone "01 GitLab planning" --apply
 
+## History (after every step)
+The command `history` copies `docs/history/ledger.json` into GitLab: a comment per
+change on its work item, closes finished work items and milestones, creates the
+tags and releases, and updates the wiki page History.
+
+    python3 scripts/gitlab/bootstrap.py setup   --project mygroup/car-service --apply
+    python3 scripts/gitlab/bootstrap.py history --project mygroup/car-service
+    python3 scripts/gitlab/bootstrap.py history --project mygroup/car-service --apply
+
+Push the code first; a release needs its commit on the server. See `docs/history/README.md`.
+
 ## Notes
 - Running `setup` again skips existing items. It never overwrites edited wiki pages.
 - Items are matched by name, so renaming one makes the script create it again.

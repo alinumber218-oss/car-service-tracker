@@ -254,6 +254,19 @@
       ]
     },
     {
+      "milestone": "03 Code fixes and tests",
+      "title": "Keep a change history and copy it to GitLab and GitHub",
+      "labels": [
+        "type::docs",
+        "area::infra"
+      ],
+      "tasks": [
+        "Write the ledger for steps 1 to 3a",
+        "Generate changelog, command log and wiki page",
+        "Sync to GitLab and GitHub (comments, closing, tags, releases, wiki)"
+      ]
+    },
+    {
       "milestone": "04 Runner and pipeline",
       "title": "Register a Kubernetes GitLab runner",
       "labels": [

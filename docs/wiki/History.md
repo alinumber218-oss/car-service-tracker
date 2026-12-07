@@ -1,0 +1,632 @@
+# History
+
+What changed, why, and which commands were run. The full text is in `docs/history/` in the repository.
+
+## 04 Runner and pipeline (in progress)
+
+### S04-01 Pipeline rewritten and validated by GitLab
+
+*2026-12-07 · Changed · milestone 04 Runner and pipeline · work item: Repair the pipeline*
+
+Rewrote .gitlab-ci.yml: Docker builds use the repository root, both images are built on every commit to main, needs are optional where jobs can be skipped, tests run against a throwaway PostgreSQL, tool images have entrypoint overrides and are set through variables, install stage replaced by an npm cache. Added check:node-version and check:history jobs and scripts/ci/check-node-version.sh and print-digests.sh. GitLab's CI lint accepts the file; it has not run on a runner yet.
+
+**Why:** 
+
+**Files**
+
+- `.gitlab-ci.yml`
+- `scripts/ci/check-node-version.sh`
+- `scripts/ci/print-digests.sh`
+
+**Commands**
+
+you ran: Node 24 in CI, Dockerfiles, engines >=22
+
+```
+sh scripts/ci/check-node-version.sh
+```
+
+you ran: valid: true, no errors or warnings
+
+```
+POST /api/v4/projects/1/ci/lint?dry_run=true
+```
+
+**Problems and fixes**
+
+- No runner has executed the pipeline yet, so the executor settings (TEST_DB_HOST, DOCKER_HOST) and Nexus reachability from pods are untested.
+
+**Result:** Pipeline file valid; the work item stays open until a pipeline passes on a runner.
+
+### S04-02 Kubernetes GitLab runner installed with Helm
+
+*2026-12-08 · Added · milestone 04 Runner and pipeline · work item: Register a Kubernetes GitLab runner*
+
+Created a project runner in GitLab (authentication token, untagged jobs allowed). The token is stored only in the Kubernetes secret gitlab-runner-secret in namespace gitlab-runner. Installed chart gitlab/gitlab-runner 0.95.2 (app 19.6.2, same as GitLab) with infra/gitlab-runner/values.yaml: host aliases so the manager and the job pods resolve ali-devops (192.168.64.2), privileged job pods for Docker-in-Docker, request_concurrency 4, a service account, the helper image pinned to arm64 and pull_policy if-not-present. The Docker Desktop nodes could not pull the helper image from registry.gitlab.com, so it and the node, python and postgres images were pulled on the Mac and imported into both worker nodes with ctr. Procedure and reasons are in docs/RUNNER.md.
+
+**Why:** No runner existed, so every pipeline was stuck.
+
+**Files**
+
+- `infra/gitlab-runner/values.yaml`
+- `docs/RUNNER.md`
+- `docs/CI_CD.md`
+
+**Commands**
+
+you ran: Helm 4.3.3
+
+```
+brew install helm
+```
+
+you ran: chart repository
+
+```
+helm repo add gitlab https://charts.gitlab.io
+```
+
+you ran: runner token kept out of Git
+
+```
+kubectl -n gitlab-runner create secret generic gitlab-runner-secret
+```
+
+you ran: runner registered
+
+```
+helm install gitlab-runner gitlab/gitlab-runner -n gitlab-runner --version 0.95.2
+```
+
+you ran: three times, to add settings
+
+```
+helm upgrade gitlab-runner gitlab/gitlab-runner -n gitlab-runner
+```
+
+you ran:  docker exec -i desktop-worker ctr -n k8s.io images import -|image preload, both workers
+
+```
+docker save 
+```
+
+**Problems and fixes**
+
+- Job pods failed with 'short read: expected 364 bytes but got 0: unexpected EOF' pulling the helper image; the runner also asked for an x86_64 helper on arm64 nodes. Fixed by pinning the arm64 helper and importing images into the nodes.
+- Running helm install a second time failed with 'cannot reuse a name that is still in use'; harmless, helm upgrade is the right command.
+- The plan says to install the chart from Nexus; it came from charts.gitlab.io because Nexus has no Helm repository yet (step 5).
+
+**Result:** Runner online; jobs are picked up and run.
+
+### S04-03 First pipeline passes on the runner
+
+*2026-12-08 · Tests · milestone 04 Runner and pipeline · work item: Repair the pipeline*
+
+Every job on step3a-fixes-tests succeeded: lint, test (auth-service and core-service against a throwaway PostgreSQL, so the integration tests run), check:node-version, check:history and secret-detection. Build, scan and deploy only run on main and have not run yet. Digest pinning of the tool images is still open.
+
+**Why:** 
+
+**Commands**
+
+you ran: all jobs green
+
+```
+GitLab: Retry the failed jobs
+```
+
+**Problems and fixes**
+
+- Build, scan and deploy are untested: they need the GitLab container registry, Docker-in-Docker and, for deploy, a cluster context.
+
+**Result:** Branch pipeline green on the Kubernetes runner.
+
+## 03 Code fixes and tests (in progress)
+
+### S03-01 Async errors no longer crash the services
+
+*2026-12-06 · Fixed · milestone 03 Code fixes and tests · work item: Catch async errors in all Express routes*
+
+Every route handler is wrapped in asyncHandler. New notFound and errorHandler middleware answer 404, 400 (malformed JSON), 413 (body too large) and 500 without leaking details. createApp() was split out of index.ts so tests can use it. Register returns 409 on a duplicate email.
+
+**Why:** Express 4 does not catch rejected promises: one bad request could kill the process.
+
+**Files**
+
+- `services/*/src/middleware/asyncHandler.ts`
+- `services/*/src/middleware/errors.ts`
+- `services/*/src/app.ts`
+- `services/*/src/index.ts`
+- `services/auth-service/src/routes/auth.ts`
+- `services/core-service/src/routes/vehicles.ts`
+- `services/core-service/src/routes/serviceLogs.ts`
+
+**Result:** Verified by tests and a smoke test of the compiled services.
+
+### S03-02 Configuration is loaded first and checked at start
+
+*2026-12-06 · Fixed · milestone 03 Code fixes and tests · work item: Load .env before database pools are created*
+
+import 'dotenv/config' is the first line of index.ts and migrate.ts in both services. assertConfig() stops the service with a clear message when required variables are missing (core: VEHICLE_DATABASE_URL, SERVICELOG_DATABASE_URL, JWT_ACCESS_SECRET; auth: DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET).
+
+**Why:** Pools were created before .env was read, and a missing variable gave an obscure failure later.
+
+**Files**
+
+- `services/*/src/config.ts`
+- `services/*/src/index.ts`
+- `services/*/src/db/migrate.ts`
+
+**Result:** Smoke test: the compiled service refuses to start without config and prints which variable is missing.
+
+### S03-03 RabbitMQ outage no longer breaks requests
+
+*2026-12-06 · Fixed · milestone 03 Code fixes and tests · work item: Harden the RabbitMQ publisher*
+
+The publisher listens for connection and channel errors and closes, shares one connect attempt, waits 5 seconds between retries, closes half-open connections, and never throws. Creating a service log still returns 201 when RabbitMQ is down.
+
+**Why:** An unhandled amqplib 'error' event crashed the process.
+
+**Files**
+
+- `services/core-service/src/events/publisher.ts`
+- `services/core-service/src/events/publisher.test.ts`
+
+**Result:** 8 unit tests; smoke test with RabbitMQ down: 201 returned, service alive, outage logged once.
+
+### S03-04 Docker images build from the repository root
+
+*2026-12-06 · Fixed · milestone 03 Code fixes and tests · work item: Fix shared-types so Docker builds work*
+
+Both Dockerfiles now build from the repo root with npm ci --workspace, build shared-types first, and run on Node 24. One root .dockerignore replaces the per-service ones. docker-compose.yml, both build scripts and the CI build job use context '.' with -f services/<name>/Dockerfile.
+
+**Why:** The services are npm workspaces sharing one lockfile and libs/shared-types. Building inside a service folder failed with: failed to compute cache key ... "/tsconfig.json": not found.
+
+**Files**
+
+- `services/auth-service/Dockerfile`
+- `services/core-service/Dockerfile`
+- `.dockerignore`
+- `docker-compose.yml`
+- `scripts/linux/k8s-build-images.sh`
+- `scripts/windows/k8s-build-images.ps1`
+- `.gitlab-ci.yml`
+- `docs/NEXUS.md`
+
+**Commands**
+
+you ran: from the repo root
+
+```
+docker build -f services/core-service/Dockerfile --secret id=npm_token,src=secrets/nexus_npm_token.txt -t core-service:local .
+```
+
+you ran: builds both images
+
+```
+./scripts/linux/k8s-build-images.sh
+```
+
+**Problems and fixes**
+
+- The sandbox has no Docker daemon, so the Dockerfiles were not run. Each build step was reproduced with npm in a scratch folder instead (install, build, production install, module load).
+
+**Result:** Simulated layers pass for both services. A real docker build on the Mac is still to be confirmed.
+
+### S03-05 Mileage updates are safe, validated; gateway no longer redirects POST
+
+*2026-12-06 · Fixed · milestone 03 Code fixes and tests · work item: Fix mileage rollback and gateway POST redirect*
+
+The mileage endpoint runs in a transaction with SELECT ... FOR UPDATE and answers 409 when the new reading is lower. Ids must be UUIDs (404 otherwise), dates must be real dates, cost and mileage have limits (mileage at most 10,000,000). DATE columns are returned as 'YYYY-MM-DD'. A foreign-key error becomes 400. nginx uses regex locations so POST /vehicles is not answered with a 301.
+
+**Why:** Two requests at once could save a lower mileage, bad input caused 500s, and the gateway redirected POST requests.
+
+**Files**
+
+- `services/core-service/src/routes/vehicles.ts`
+- `services/core-service/src/routes/serviceLogs.ts`
+- `services/core-service/src/utils/validation.ts`
+- `services/core-service/src/db/pool.ts`
+- `infra/gateway/nginx.conf`
+
+**Problems and fixes**
+
+- The nginx change could not be tested here (no nginx in the sandbox).
+
+**Result:** Behaviour changes to know about: DATE format, mileage cap. Check POST /vehicles through the gateway on the Mac.
+
+### S03-06 Test modules: Jest, supertest and real-PostgreSQL integration tests
+
+*2026-12-06 · Tests · milestone 03 Code fixes and tests · work item: Catch async errors in all Express routes*
+
+core-service has 56 tests and auth-service 26. Integration tests build the real app, run the SQL migrations in a throwaway database and call the endpoints. Without TEST_DATABASE_URL they are skipped (core 32 pass and 24 skipped; auth 9 and 17). scripts/test.sh starts a disposable Postgres in Docker. docs/TESTING.md explains it. Tests are excluded from production builds (tsconfig.build.json).
+
+**Why:** Requested 'use test modules'; the old tests covered only token and mileage helpers.
+
+**Files**
+
+- `services/*/jest.config.js`
+- `services/*/tsconfig.build.json`
+- `services/*/src/test/db.ts`
+- `services/*/src/app.integration.test.ts`
+- `services/*/src/middleware/errors.test.ts`
+- `services/core-service/src/events/publisher.test.ts`
+- `services/core-service/src/utils/validation.test.ts`
+- `scripts/test.sh`
+- `docs/TESTING.md`
+
+**Commands**
+
+you ran: disposable Postgres, all tests
+
+```
+./scripts/test.sh
+```
+
+you ran: no database
+
+```
+./scripts/test.sh --unit
+```
+
+I ran (sandbox): sandbox PostgreSQL 16; results 56 and 26 passed
+
+```
+TEST_DATABASE_URL=postgresql://app_user:app_password@127.0.0.1:54329/postgres npm test
+```
+
+**Problems and fixes**
+
+- A mutation check (breaking asyncHandler on purpose) hung and left the file mutated. Restored from backup and verified.
+- Stale compiled test files in dist/ caused phantom failures. Fixed by rebuilding from a clean dist and excluding tests from the build.
+
+**Result:** All tests green against a real PostgreSQL. Mutation checks confirmed the tests fail when the code is broken.
+
+### S03-07 Node 24 LTS in images and CI, bcryptjs instead of bcrypt
+
+*2026-12-06 · Changed · milestone 03 Code fixes and tests · work item: Upgrade Node 20 to a supported version*
+
+Images and the CI job use node:24-alpine; root engines is >=22.0.0 (the sandbox runs 22). bcrypt (native binary downloaded from github.com, so not through Nexus) is replaced by bcryptjs. The lockfile now has only registry.npmjs.org URLs, so it can be rewritten for Nexus. @types/node is ^22 and supertest was added.
+
+**Why:** Node 20 is end of life, and the native download bypassed Nexus.
+
+**Files**
+
+- `package.json`
+- `package-lock.json`
+- `services/auth-service/package.json`
+- `services/auth-service/src/routes/auth.ts`
+- `.gitlab-ci.yml`
+- `README.md`
+
+**Commands**
+
+you ran: the Mac had no npm ('zsh: command not found: npm')
+
+```
+brew install node@24
+```
+
+you ran: from the repo root, refreshes node_modules
+
+```
+npm install
+```
+
+**Problems and fixes**
+
+- esbuild and fsevents (dev tools) still have install scripts; they ship prebuilt binaries inside their npm packages, so nothing else is downloaded.
+
+**Result:** Both services build, lint and pass tests on Node 22 in the sandbox. Node 24 is untested here.
+
+### S03-08 Change ledger, history sync to GitLab and GitHub
+
+*2026-12-06 · Documentation · milestone 03 Code fixes and tests · work item: Keep a change history and copy it to GitLab and GitHub*
+
+docs/history/ledger.json records every change with its commands, problems and result. history.py generates CHANGELOG.md, COMMANDS.md, per-step files and the wiki page History. The 'history' command of scripts/gitlab/bootstrap.py and the new scripts/github/bootstrap.py copy it into work item comments, close finished work items and milestones, create tags and releases, and update the wiki. sync.sh runs it all.
+
+**Why:** Requested: keep labels, wiki, work items, releases, tags and a history of changes and commands for every step, in GitLab and in GitHub. Both servers get the same record, and the files in the repository are the fallback.
+
+**Files**
+
+- `docs/history/ledger.json`
+- `scripts/history/history.py`
+- `scripts/history/sync.sh`
+- `scripts/gitlab/bootstrap.py`
+- `scripts/github/bootstrap.py`
+- `docs/history/README.md`
+- `scripts/github/README.md`
+
+**Commands**
+
+you ran: preview what would be created
+
+```
+GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh
+```
+
+you ran: copy the history to both servers
+
+```
+GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh --apply
+```
+
+I ran (sandbox): regenerate the history files
+
+```
+python3 scripts/history/history.py render
+```
+
+**Problems and fixes**
+
+- The sandbox cannot reach your GitLab or GitHub (and the GitHub push is refused), so both scripts were tested only against stand-in servers: first run creates everything, second run changes nothing but the wiki page.
+
+**Result:** Preview on your servers first; send me any error message (never a token).
+
+### S03-09 core-service tests build shared-types first
+
+*2026-12-07 · Fixed · milestone 03 Code fixes and tests · work item: Fix shared-types so Docker builds work*
+
+services/core-service now has a pretest script that compiles libs/shared-types before Jest runs. shared-types points main and types at dist/, which is gitignored, so on a fresh clone ts-jest could not resolve @car-tracker/shared-types and all 8 publisher tests failed with TS2307. The integration test mocks the publisher, which hid the problem for the other suites.
+
+**Why:** Tests must pass on a fresh clone and in CI without a manual build step.
+
+**Files**
+
+- `services/core-service/package.json`
+
+**Commands**
+
+you ran: before: core-service 8 failed, 48 passed
+
+```
+./scripts/test.sh
+```
+
+you ran: adds the pretest line
+
+```
+git apply 01-core-pretest.patch
+```
+
+you ran: after: auth-service 26/26, core-service 56/56
+
+```
+./scripts/test.sh
+```
+
+**Problems and fixes**
+
+- The first run reported 8 empty failures; the cause (TS2307) was only visible in the coverage output.
+
+**Result:** core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%).
+
+### S03-10 CI image really on Node 24
+
+*2026-12-07 · Fixed · milestone 03 Code fixes and tests · work item: Upgrade Node 20 to a supported version*
+
+S03-07 recorded CI as node:24-alpine, but .gitlab-ci.yml still had node:20-alpine, so CI tested on Node 20 while the Dockerfiles ship Node 24. NODE_IMAGE is now node:24-alpine.
+
+**Why:** CI should test on the Node version that is shipped.
+
+**Files**
+
+- `.gitlab-ci.yml`
+
+**Commands**
+
+you ran: found node:20-alpine
+
+```
+grep -n 'node:' .gitlab-ci.yml
+```
+
+**Problems and fixes**
+
+- The change listed in S03-07 was never in the repository; the entry was written from the delivered patch, not checked against the repo.
+
+**Result:** CI and Dockerfiles use the same Node major version.
+
+## 02 Nexus (v0.2.0)
+
+### S02-01 Nexus repositories, realms and accounts
+
+*2026-12-06 · Changed · milestone 02 Nexus · work item: Create Nexus proxy, hosted and group repositories*
+
+scripts/nexus/bootstrap.py creates the repositories listed in scripts/nexus/repos.json (npmjs-proxy, npm-hosted, npm-group; maven-google, maven-gradle-plugins, maven-android group; docker proxies for Docker Hub, ghcr, quay and registry.k8s.io; docker-hosted on port 8083; docker-group on port 8082), turns on the Docker and npm token realms, and creates 'builder' (read) and 'publisher' accounts. 'check' downloads one file through each group.
+
+**Why:** Every download (npm, Maven, Docker images) should come from the local Nexus, as requested.
+
+**Files**
+
+- `scripts/nexus/bootstrap.py`
+- `scripts/nexus/repos.json`
+- `scripts/nexus/README.md`
+- `docs/wiki/Nexus.md`
+
+**Commands**
+
+you ran: create repositories and realms
+
+```
+python3 scripts/nexus/bootstrap.py setup --apply
+```
+
+you ran: result: all 7 checks ok
+
+```
+python3 scripts/nexus/bootstrap.py check
+```
+
+you ran: builder and publisher accounts (still to be run by you)
+
+```
+python3 scripts/nexus/bootstrap.py users --apply
+```
+
+**Problems and fixes**
+
+- bootstrap.py setup failed with a JSON decode error. Cause: my code read only the first 2000 bytes of a reply. Fixed with a 'limit' parameter and re-delivered.
+- I wrongly said Nexus has no CocoaPods format. It has. Corrected, and docs/NEXUS.md rewritten.
+
+**Result:** Nexus 3.99 repositories exist and 'check' passed 7 of 7. Community edition limits: 40,000 components and 100,000 requests per day.
+
+### S02-02 Docker registry login through Nexus
+
+*2026-12-06 · Changed · milestone 02 Nexus · work item: Create Nexus proxy, hosted and group repositories*
+
+Docker pulls use ali-devops:8082 (group), pushes use ali-devops:8083 (hosted). Both are plain HTTP, so they must be in insecure-registries on the Mac (Docker Desktop > Settings > Docker Engine) and on the VM (/etc/docker/daemon.json). The Docker Bearer Token realm must be active.
+
+**Why:** Docker refuses plain-HTTP registries unless told otherwise.
+
+**Files**
+
+- `docs/NEXUS.md`
+
+**Commands**
+
+you ran: add to Docker Engine settings on the Mac, and to /etc/docker/daemon.json on the VM, then restart Docker
+
+```
+{"insecure-registries": ["ali-devops:8082", "ali-devops:8083"]}
+```
+
+you ran: result: Login Succeeded
+
+```
+docker login ali-devops:8082
+```
+
+**Problems and fixes**
+
+- 'server gave HTTP response to HTTPS client': the VM's daemon.json had no insecure-registries entry.
+- 403 on login until the Bearer Token realm was active and the right credentials were used.
+
+**Result:** docker login to ali-devops:8082 succeeds on the Mac.
+
+### S02-03 Point npm, Maven and Docker builds at Nexus
+
+*2026-12-06 · Changed · milestone 02 Nexus · work item: Point builds and the cluster at Nexus*
+
+Four .npmrc files use npm-group with ${NEXUS_NPM_TOKEN}. shared-types publishes to npm-hosted. Dockerfiles take BASE_REGISTRY (default ali-devops:8082/library) and read the npm token from a BuildKit secret, so it is never stored in an image layer. Gradle uses an init script and a wrapper that download from Nexus. kind-nodes-registry.sh lets the Docker Desktop Kubernetes nodes pull from Nexus.
+
+**Why:** Builds must not depend on the public internet and must not leak the token.
+
+**Files**
+
+- `package.json`
+- `.npmrc`
+- `services/auth-service/.npmrc`
+- `services/core-service/.npmrc`
+- `mobile/.npmrc`
+- `libs/shared-types/package.json`
+- `docker-compose.yml`
+- `scripts/linux/k8s-build-images.sh`
+- `scripts/windows/k8s-build-images.ps1`
+- `mobile/android/build.gradle`
+- `mobile/android/nexus-init.gradle`
+- `mobile/android/gradle/wrapper/gradle-wrapper.properties`
+- `scripts/nexus/npm_token.py`
+- `scripts/nexus/kind-nodes-registry.sh`
+- `docs/NEXUS.md`
+
+**Commands**
+
+you ran: save an npm token in secrets/ (still to be run)
+
+```
+python3 scripts/nexus/npm_token.py
+```
+
+you ran: needed in the shell that runs npm; npm fails on any command if the variable is unset (an empty value is fine)
+
+```
+export NEXUS_NPM_TOKEN="$(cat secrets/nexus_npm_token.txt)"
+```
+
+you ran: run again whenever the cluster is reset (still to be run)
+
+```
+./scripts/nexus/kind-nodes-registry.sh
+```
+
+you ran: proves pulls work through Nexus (still to be run)
+
+```
+docker pull ali-devops:8082/library/alpine:3.20
+```
+
+**Problems and fixes**
+
+- Gradle wrapper credentials cannot come from environment variables. They must be in ~/.gradle/gradle.properties as systemProp.gradle.wrapperUser and wrapperPassword.
+- Not yet routed through Nexus: GitLab CI, CocoaPods, RubyGems, the Android SDK, apt and apk packages.
+
+**Result:** Configuration is in place. Not yet proven end to end: a real docker build and npm install through Nexus on the Mac (step 3a follow-up) and in CI (step 4).
+
+## 01 GitLab planning (v0.1.0)
+
+### S01-01 GitLab planning automation
+
+*2026-12-06 · Changed · milestone 01 GitLab planning · work item: Set up GitLab labels, milestones, work items and wiki*
+
+scripts/gitlab/bootstrap.py creates the project, 13 scoped labels, 10 milestones, 24 work items and 6 wiki pages from scripts/gitlab/plan.json. It is a dry run unless --apply is given and skips items that already exist. The 'release' command tags and releases a milestone.
+
+**Why:** The plan lives in GitLab (board, wiki, milestones) instead of in chat, so it survives and can be reviewed.
+
+**Files**
+
+- `scripts/gitlab/bootstrap.py`
+- `scripts/gitlab/plan.json`
+- `scripts/gitlab/README.md`
+- `docs/wiki/Home.md`
+- `docs/wiki/Roadmap.md`
+- `docs/wiki/Architecture.md`
+- `docs/wiki/Environment.md`
+- `docs/wiki/Decisions.md`
+- `docs/wiki/Working-Agreement.md`
+
+**Commands**
+
+you ran: check GitLab answers
+
+```
+curl -I http://ali-devops:8080
+```
+
+you ran: dry run
+
+```
+python3 scripts/gitlab/bootstrap.py setup
+```
+
+you ran: create everything in the existing group project
+
+```
+python3 scripts/gitlab/bootstrap.py setup --apply --project mygroup/car-service
+```
+
+you ran: GitLab remote; GitHub stays as origin
+
+```
+git remote add localorigin http://ali-devops:8080/mygroup/car-service.git
+```
+
+you ran: pushed e73e3e8..b1b3ade
+
+```
+git push localorigin main
+```
+
+you ran: tag v0.1.0 and release
+
+```
+python3 scripts/gitlab/bootstrap.py release --milestone "01 GitLab planning" --apply
+```
+
+**Problems and fixes**
+
+- Running the script with no command printed a usage error. The command (setup) is required.
+- A project access token cannot create projects: 'namespace is not valid'. Fix: use a personal access token with the api scope.
+- The first run created root/car-service-tracker (wrong place). Later runs used --project mygroup/car-service. The duplicate must be deleted by hand.
+- First push went to GitHub (origin) instead of GitLab (localorigin). Harmless. Typos 'git push origin min' and 'git git push' did nothing.
+
+**Result:** Board, labels, milestones and wiki exist in GitLab project mygroup/car-service.
