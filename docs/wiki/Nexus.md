@@ -35,7 +35,11 @@ Existing repositories we did not create: maven-central, maven-public, maven-rele
 ## Limits to watch
 - Community Edition allows 40,000 components or 100,000 requests per day. Over either limit, new components cannot be added. Proxied files count. Check the Usage Center on the Nexus home page.
 
-## Not done yet (step 2b)
-- iOS packages (CocoaPods and RubyGems), Alpine and apt packages.
-- Separate Nexus users for builds and publishing, instead of admin.
-- Pointing the project's `.npmrc`, Gradle files, Dockerfiles and the cluster at Nexus.
+## Accounts
+`builder` (read) and `publisher` (read and publish). `admin` is only for setting Nexus up.
+
+## Not routed through Nexus yet
+- GitLab CI (runner step).
+- iOS: CocoaPods and RubyGems. Sonatype lists both as supported formats; they get added and tested with a real iOS build.
+- Android SDK and NDK downloads, and operating-system packages inside images.
+- Pushing our own images and charts (Helm step).

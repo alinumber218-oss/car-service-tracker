@@ -5,7 +5,7 @@ services:
   # Infrastructure
   # ---------------------------------------------------------------------
   postgres:
-    image: postgres:16-alpine
+    image: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}/postgres:16-alpine
     container_name: car-tracker-postgres
     restart: unless-stopped
     environment:
@@ -24,7 +24,7 @@ services:
       retries: 10
 
   rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+    image: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}/rabbitmq:3.13-management-alpine
     container_name: car-tracker-rabbitmq
     restart: unless-stopped
     ports:
@@ -64,7 +64,7 @@ services:
     build:
       context: ./services/auth-service
       args:
-        BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-docker.io/library}
+        BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}
       secrets:
         - npm_token
     container_name: car-tracker-auth-service
@@ -88,7 +88,7 @@ services:
     build:
       context: ./services/core-service
       args:
-        BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-docker.io/library}
+        BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}
       secrets:
         - npm_token
     container_name: car-tracker-core-service
@@ -114,7 +114,7 @@ services:
   # API Gateway - single entry point the mobile app talks to
   # ---------------------------------------------------------------------
   api-gateway:
-    image: nginx:1.27-alpine
+    image: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}/nginx:1.27-alpine
     container_name: car-tracker-api-gateway
     restart: unless-stopped
     depends_on:

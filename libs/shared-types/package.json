@@ -10,7 +10,7 @@
     "publish:nexus": "npm publish"
   },
   "publishConfig": {
-    "registry": "https://nexus.yourcompany.example.com/repository/npm-hosted/"
+    "registry": "http://ali-devops:8081/repository/npm-hosted/"
   },
   "devDependencies": {
     "typescript": "5.5.4"

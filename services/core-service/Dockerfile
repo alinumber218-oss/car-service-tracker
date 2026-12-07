@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # Requires BuildKit (default in modern Docker Engine / `docker buildx`).
 
-# Base image pulled through a Nexus Docker proxy repository instead of
-# docker.io directly. Default keeps working out of the box against the
-# public registry; override at build time once Nexus is set up:
-#   docker build --build-arg BASE_REGISTRY=nexus.yourcompany.example.com:8083 .
-# See docs/NEXUS.md for creating the Nexus Docker proxy repo.
-ARG BASE_REGISTRY=docker.io/library
+# Base images are pulled through our Nexus Docker group (port 8082), which
+# proxies Docker Hub. Needs: ali-devops:8082 in Docker's insecure-registries
+# list and a `docker login ali-devops:8082`. To use Docker Hub directly:
+#   docker build --build-arg BASE_REGISTRY=docker.io/library .
+# See docs/NEXUS.md.
+ARG BASE_REGISTRY=ali-devops:8082/library
 
 # ---- Build stage ----
 FROM ${BASE_REGISTRY}/node:20-alpine AS builder

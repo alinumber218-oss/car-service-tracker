@@ -8,17 +8,14 @@ buildscript {
         kotlinVersion = "1.9.25"
     }
     repositories {
-        // Routed through Nexus instead of google()/mavenCentral() directly -
-        // point this at a Nexus "maven group" repository that aggregates
-        // proxies for Google's Maven repo, Maven Central, and the Gradle
-        // Plugin Portal. See docs/NEXUS.md for setup and for why the
-        // android/nexus-init.gradle init script (not just this block) is
-        // what actually guarantees ALL Android dependency resolution goes
-        // through Nexus - the React Native Gradle plugin auto-injects its
-        // own google()/mavenCentral() repositories for the :app module that
-        // this buildscript block alone can't override.
+        // Routed through our Nexus group "maven-android" (Maven Central +
+        // Google Maven + Gradle plugin portal) instead of google() and
+        // mavenCentral() directly. Needs NEXUS_USERNAME / NEXUS_PASSWORD.
+        // android/nexus-init.gradle covers the repositories this block
+        // cannot reach. See docs/NEXUS.md.
         maven {
-            url = uri(System.getenv("NEXUS_MAVEN_GROUP_URL") ?: "https://nexus.yourcompany.example.com/repository/maven-group/")
+            url = uri(System.getenv("NEXUS_MAVEN_GROUP_URL") ?: "http://ali-devops:8081/repository/maven-android/")
+            allowInsecureProtocol = true // plain HTTP inside our own network
             credentials {
                 username = System.getenv("NEXUS_USERNAME")
                 password = System.getenv("NEXUS_PASSWORD")

@@ -12,7 +12,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..\..")
 
-$BaseRegistry = if ($env:NEXUS_DOCKER_PROXY) { $env:NEXUS_DOCKER_PROXY } else { "docker.io/library" }
+$BaseRegistry = if ($env:NEXUS_DOCKER_PROXY) { $env:NEXUS_DOCKER_PROXY } else { "ali-devops:8082/library" }
 $NpmTokenFile = if ($env:NEXUS_NPM_TOKEN_FILE) { $env:NEXUS_NPM_TOKEN_FILE } else { ".\secrets\nexus_npm_token.txt" }
 if (-not (Test-Path $NpmTokenFile)) { New-Item -ItemType File -Path $NpmTokenFile -Force | Out-Null }
 
