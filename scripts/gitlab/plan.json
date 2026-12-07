@@ -1,0 +1,436 @@
+{
+  "labels": [
+    {
+      "name": "type::feature",
+      "color": "#1f75cb",
+      "description": "New capability"
+    },
+    {
+      "name": "type::bug",
+      "color": "#d9534f",
+      "description": "Something is broken"
+    },
+    {
+      "name": "type::chore",
+      "color": "#6c757d",
+      "description": "Maintenance and setup"
+    },
+    {
+      "name": "type::docs",
+      "color": "#5cb85c",
+      "description": "Documentation"
+    },
+    {
+      "name": "type::test",
+      "color": "#8e44ad",
+      "description": "Tests"
+    },
+    {
+      "name": "area::backend",
+      "color": "#0b7285",
+      "description": "Services"
+    },
+    {
+      "name": "area::mobile",
+      "color": "#e67700",
+      "description": "Android and iOS"
+    },
+    {
+      "name": "area::infra",
+      "color": "#343a40",
+      "description": "Kubernetes, Helm, CI"
+    },
+    {
+      "name": "area::database",
+      "color": "#7950f2",
+      "description": "PostgreSQL and Liquibase"
+    },
+    {
+      "name": "area::security",
+      "color": "#c92a2a",
+      "description": "Auth and secrets"
+    },
+    {
+      "name": "area::storage",
+      "color": "#2b8a3e",
+      "description": "Ceph"
+    },
+    {
+      "name": "priority::high",
+      "color": "#ff0000",
+      "description": "Do first"
+    },
+    {
+      "name": "priority::normal",
+      "color": "#f0ad4e",
+      "description": "Normal order"
+    }
+  ],
+  "milestones": [
+    {
+      "title": "01 GitLab planning",
+      "description": "Done when: The plan is visible in GitLab",
+      "tag": "v0.1.0"
+    },
+    {
+      "title": "02 Nexus",
+      "description": "Done when: A fresh build downloads through Nexus",
+      "tag": "v0.2.0"
+    },
+    {
+      "title": "03 Code fixes and tests",
+      "description": "Done when: Services build and tests pass",
+      "tag": "v0.3.0"
+    },
+    {
+      "title": "04 Runner and pipeline",
+      "description": "Done when: A commit builds and pushes images",
+      "tag": "v0.4.0"
+    },
+    {
+      "title": "05 Helm and Vault",
+      "description": "Done when: The cluster runs with no secrets in Git",
+      "tag": "v0.5.0"
+    },
+    {
+      "title": "06 Liquibase",
+      "description": "Done when: An empty database is created automatically",
+      "tag": "v0.6.0"
+    },
+    {
+      "title": "07 Service split and login",
+      "description": "Done when: Register, add a vehicle and log a service all work",
+      "tag": "v0.7.0"
+    },
+    {
+      "title": "08 Ceph and file service",
+      "description": "Done when: A receipt photo uploads and downloads",
+      "tag": "v0.8.0"
+    },
+    {
+      "title": "09 Mobile on real phones",
+      "description": "Done when: The app works on Android and iOS phones",
+      "tag": "v0.9.0"
+    },
+    {
+      "title": "10 Release and documentation",
+      "description": "Done when: Someone else can follow the docs",
+      "tag": "v1.0.0"
+    }
+  ],
+  "issues": [
+    {
+      "milestone": "01 GitLab planning",
+      "title": "Set up GitLab labels, milestones, work items and wiki",
+      "labels": [
+        "type::chore",
+        "area::infra"
+      ],
+      "tasks": [
+        "Run the setup script",
+        "Check the board and wiki",
+        "Push the existing code"
+      ]
+    },
+    {
+      "milestone": "02 Nexus",
+      "title": "Create Nexus proxy, hosted and group repositories",
+      "labels": [
+        "type::chore",
+        "area::infra",
+        "priority::high"
+      ],
+      "tasks": [
+        "npm",
+        "Docker, including quay.io, ghcr.io and registry.k8s.io",
+        "Maven and Gradle distribution",
+        "Helm",
+        "apt and apk",
+        "RubyGems and raw"
+      ]
+    },
+    {
+      "milestone": "02 Nexus",
+      "title": "Point builds and the cluster at Nexus",
+      "labels": [
+        "type::chore",
+        "area::infra"
+      ],
+      "tasks": [
+        "Fix .npmrc host and token line",
+        "Configure Docker Desktop nodes to pull from Nexus",
+        "Build arm64 images",
+        "Record anything that cannot be proxied"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Catch async errors in all Express routes",
+      "labels": [
+        "type::bug",
+        "area::backend",
+        "priority::high"
+      ],
+      "tasks": [
+        "Add error handling",
+        "Validate IDs and dates",
+        "Add route tests"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Load .env before database pools are created",
+      "labels": [
+        "type::bug",
+        "area::backend"
+      ],
+      "tasks": [
+        "Fix both services",
+        "Fix migration scripts"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Harden the RabbitMQ publisher",
+      "labels": [
+        "type::bug",
+        "area::backend"
+      ],
+      "tasks": [
+        "Handle error and close events",
+        "Reconnect",
+        "Never fail a saved request"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Fix shared-types so Docker builds work",
+      "labels": [
+        "type::bug",
+        "area::infra",
+        "priority::high"
+      ],
+      "tasks": [
+        "Build from repo root or publish to Nexus",
+        "Use the lockfile"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Fix mileage rollback and gateway POST redirect",
+      "labels": [
+        "type::bug",
+        "area::backend"
+      ],
+      "tasks": [
+        "Reject lower mileage",
+        "Fix NGINX locations"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Fix mobile error rendering, missing screens and token storage",
+      "labels": [
+        "type::bug",
+        "area::mobile"
+      ],
+      "tasks": [
+        "Show error text safely",
+        "Add missing screens",
+        "Store tokens securely and refresh"
+      ]
+    },
+    {
+      "milestone": "03 Code fixes and tests",
+      "title": "Upgrade Node 20 to a supported version",
+      "labels": [
+        "type::chore",
+        "area::backend"
+      ],
+      "tasks": [
+        "Dockerfiles",
+        "CI image",
+        "Engines field"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Register a Kubernetes GitLab runner",
+      "labels": [
+        "type::chore",
+        "area::infra"
+      ],
+      "tasks": [
+        "Use a runner authentication token",
+        "Install through Helm from Nexus"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Repair the pipeline",
+      "labels": [
+        "type::bug",
+        "area::infra"
+      ],
+      "tasks": [
+        "Fix test job dependencies",
+        "Pin CI images by digest",
+        "Add unit and integration test stages"
+      ]
+    },
+    {
+      "milestone": "05 Helm and Vault",
+      "title": "Create Helm charts and publish them to Nexus",
+      "labels": [
+        "type::feature",
+        "area::infra"
+      ],
+      "tasks": [
+        "Chart per service",
+        "Replace Kustomize overlays",
+        "Choose an ingress or Gateway API controller"
+      ]
+    },
+    {
+      "milestone": "05 Helm and Vault",
+      "title": "Move secrets into Vault",
+      "labels": [
+        "type::feature",
+        "area::security",
+        "priority::high"
+      ],
+      "tasks": [
+        "Choose Vault or OpenBao",
+        "Deliver secrets to pods",
+        "Document unseal and backup"
+      ]
+    },
+    {
+      "milestone": "06 Liquibase",
+      "title": "Replace custom migrations with Liquibase",
+      "labels": [
+        "type::chore",
+        "area::database"
+      ],
+      "tasks": [
+        "Changelogs for all databases",
+        "PostgreSQL driver from Nexus",
+        "Run as a Helm job"
+      ]
+    },
+    {
+      "milestone": "07 Service split and login",
+      "title": "Split vehicle and service-log services",
+      "labels": [
+        "type::feature",
+        "area::backend"
+      ],
+      "tasks": [
+        "Separate deployments",
+        "Define the ownership check API",
+        "Contract tests"
+      ]
+    },
+    {
+      "milestone": "07 Service split and login",
+      "title": "Add SMS as a secondary login option",
+      "labels": [
+        "type::feature",
+        "area::security"
+      ],
+      "tasks": [
+        "Fake SMS provider for development",
+        "Rate limits and code expiry",
+        "Choose a real provider"
+      ]
+    },
+    {
+      "milestone": "07 Service split and login",
+      "title": "Add Face ID and fingerprint unlock",
+      "labels": [
+        "type::feature",
+        "area::mobile"
+      ],
+      "tasks": [
+        "Protect the stored refresh token",
+        "Fall back to password"
+      ]
+    },
+    {
+      "milestone": "07 Service split and login",
+      "title": "Rotate refresh tokens, add logout and rate limiting",
+      "labels": [
+        "type::feature",
+        "area::security"
+      ],
+      "tasks": [
+        "Rotation",
+        "Logout",
+        "Rate limits"
+      ]
+    },
+    {
+      "milestone": "08 Ceph and file service",
+      "title": "Build a Ceph VM with an S3 gateway",
+      "labels": [
+        "type::chore",
+        "area::storage"
+      ],
+      "tasks": [
+        "Create VM and disks",
+        "Check arm64 images",
+        "Document that one VM has no real redundancy"
+      ]
+    },
+    {
+      "milestone": "08 Ceph and file service",
+      "title": "Create the file service for receipts",
+      "labels": [
+        "type::feature",
+        "area::storage"
+      ],
+      "tasks": [
+        "Signed upload and download",
+        "Credentials from Vault"
+      ]
+    },
+    {
+      "milestone": "09 Mobile on real phones",
+      "title": "Run the app on a real Android phone",
+      "labels": [
+        "type::test",
+        "area::mobile"
+      ],
+      "tasks": [
+        "Target API 36 or higher",
+        "Release signing",
+        "Configurable API address"
+      ]
+    },
+    {
+      "milestone": "09 Mobile on real phones",
+      "title": "Run the app on a real iPhone",
+      "labels": [
+        "type::test",
+        "area::mobile"
+      ],
+      "tasks": [
+        "Upgrade React Native for Xcode 26",
+        "Mac runner",
+        "Signing and app icon"
+      ]
+    },
+    {
+      "milestone": "10 Release and documentation",
+      "title": "Finish documentation and release v1.0.0",
+      "labels": [
+        "type::docs",
+        "area::infra"
+      ],
+      "tasks": [
+        "Follow the docs on a clean setup",
+        "Create the release"
+      ]
+    }
+  ]
+}
