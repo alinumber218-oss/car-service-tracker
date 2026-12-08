@@ -456,6 +456,42 @@
         "The sandbox cannot reach your GitLab or GitHub (and the GitHub push is refused), so both scripts were tested only against stand-in servers: first run creates everything, second run changes nothing but the wiki page."
       ],
       "result": "Preview on your servers first; send me any error message (never a token)."
+    },
+    {
+      "id": "S03-09",
+      "date": "2026-12-07",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Fix shared-types so Docker builds work",
+      "done": true,
+      "title": "core-service tests build shared-types first",
+      "summary": "services/core-service now has a pretest script that compiles libs/shared-types before Jest runs. shared-types points main and types at dist/, which is gitignored, so on a fresh clone ts-jest could not resolve @car-tracker/shared-types and all 8 publisher tests failed with TS2307. The integration test mocks the publisher, which hid the problem for the other suites.",
+      "why": "Tests must pass on a fresh clone and in CI without a manual build step.",
+      "files": [
+        "services/core-service/package.json"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh",
+          "note": "before: core-service 8 failed, 48 passed"
+        },
+        {
+          "who": "you",
+          "cmd": "git apply 01-core-pretest.patch",
+          "note": "adds the pretest line"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh",
+          "note": "after: auth-service 26/26, core-service 56/56"
+        }
+      ],
+      "problems": [
+        "The first run reported 8 empty failures; the cause (TS2307) was only visible in the coverage output."
+      ],
+      "result": "core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%)."
     }
   ]
 }

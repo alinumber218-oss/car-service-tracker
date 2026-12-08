@@ -11,6 +11,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S03-03** RabbitMQ outage no longer breaks requests: 8 unit tests; smoke test with RabbitMQ down: 201 returned, service alive, outage logged once.
 - **S03-04** Docker images build from the repository root: Simulated layers pass for both services. A real docker build on the Mac is still to be confirmed.
 - **S03-05** Mileage updates are safe, validated; gateway no longer redirects POST: Behaviour changes to know about: DATE format, mileage cap. Check POST /vehicles through the gateway on the Mac.
+- **S03-09** core-service tests build shared-types first: core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%).
 
 ### Tests
 

@@ -167,3 +167,23 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   python3 scripts/history/history.py render
   ```
+
+## S03-09 core-service tests build shared-types first
+
+- (you) before: core-service 8 failed, 48 passed
+
+  ```
+  ./scripts/test.sh
+  ```
+
+- (you) adds the pretest line
+
+  ```
+  git apply 01-core-pretest.patch
+  ```
+
+- (you) after: auth-service 26/26, core-service 56/56
+
+  ```
+  ./scripts/test.sh
+  ```
