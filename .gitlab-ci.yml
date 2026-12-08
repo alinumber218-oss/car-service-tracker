@@ -287,8 +287,7 @@ scan:core-service:
 # ---------------------------------------------------------------------------
 # Deploy - via kubectl against the GitLab Agent-managed cluster context.
 # Swap for a GitLab Agent GitOps sync job once that's configured (see docs/CI_CD.md).
-# Step 5 (Helm) replaces these jobs. They only appear once the kube context
-# variable is set (Settings > CI/CD > Variables), so main stays green before then.
+# Step 5 (Helm) replaces these jobs.
 # ---------------------------------------------------------------------------
 deploy-staging:
   stage: deploy-staging
@@ -302,7 +301,7 @@ deploy-staging:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n staging
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n staging
   rules:
-    - if: '$STAGING_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 deploy-production:
   stage: deploy-production
@@ -316,5 +315,5 @@ deploy-production:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n production
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n production
   rules:
-    - if: '$PRODUCTION_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
