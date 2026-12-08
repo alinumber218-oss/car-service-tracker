@@ -195,3 +195,17 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   grep -n 'node:' .gitlab-ci.yml
   ```
+
+## S04-01 Pipeline rewritten and validated by GitLab
+
+- (you) Node 24 in CI, Dockerfiles, engines >=22
+
+  ```
+  sh scripts/ci/check-node-version.sh
+  ```
+
+- (you) valid: true, no errors or warnings
+
+  ```
+  POST /api/v4/projects/1/ci/lint?dry_run=true
+  ```

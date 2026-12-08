@@ -518,6 +518,39 @@
         "The change listed in S03-07 was never in the repository; the entry was written from the delivered patch, not checked against the repo."
       ],
       "result": "CI and Dockerfiles use the same Node major version."
+    },
+    {
+      "id": "S04-01",
+      "date": "2026-12-07",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "chore",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "Pipeline rewritten and validated by GitLab",
+      "summary": "Rewrote .gitlab-ci.yml: Docker builds use the repository root, both images are built on every commit to main, needs are optional where jobs can be skipped, tests run against a throwaway PostgreSQL, tool images have entrypoint overrides and are set through variables, install stage replaced by an npm cache. Added check:node-version and check:history jobs and scripts/ci/check-node-version.sh and print-digests.sh. GitLab's CI lint accepts the file; it has not run on a runner yet.",
+      "why": "",
+      "files": [
+        ".gitlab-ci.yml",
+        "scripts/ci/check-node-version.sh",
+        "scripts/ci/print-digests.sh"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "sh scripts/ci/check-node-version.sh",
+          "note": "Node 24 in CI, Dockerfiles, engines >=22"
+        },
+        {
+          "who": "you",
+          "cmd": "POST /api/v4/projects/1/ci/lint?dry_run=true",
+          "note": "valid: true, no errors or warnings"
+        }
+      ],
+      "problems": [
+        "No runner has executed the pipeline yet, so the executor settings (TEST_DB_HOST, DOCKER_HOST) and Nexus reachability from pods are untested."
+      ],
+      "result": "Pipeline file valid; the work item stays open until a pipeline passes on a runner."
     }
   ]
 }

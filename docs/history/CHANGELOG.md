@@ -2,6 +2,12 @@
 
 Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
 
+## 04 Runner and pipeline - in progress
+
+### Changed
+
+- **S04-01** Pipeline rewritten and validated by GitLab: Pipeline file valid; the work item stays open until a pipeline passes on a runner.
+
 ## 03 Code fixes and tests - in progress
 
 ### Fixed
