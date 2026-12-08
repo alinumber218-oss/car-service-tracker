@@ -62,7 +62,8 @@ services:
   # ---------------------------------------------------------------------
   auth-service:
     build:
-      context: ./services/auth-service
+      context: .
+      dockerfile: services/auth-service/Dockerfile
       args:
         BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}
       secrets:
@@ -86,7 +87,8 @@ services:
 
   core-service:
     build:
-      context: ./services/core-service
+      context: .
+      dockerfile: services/core-service/Dockerfile
       args:
         BASE_REGISTRY: ${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}
       secrets:

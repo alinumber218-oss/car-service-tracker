@@ -22,13 +22,15 @@ echo "Building auth-service:local (BASE_REGISTRY=$BASE_REGISTRY)..."
 DOCKER_BUILDKIT=1 docker build \
   --build-arg BASE_REGISTRY="$BASE_REGISTRY" \
   --secret id=npm_token,src="$NPM_TOKEN_FILE" \
-  -t auth-service:local ./services/auth-service
+  -f services/auth-service/Dockerfile \
+  -t auth-service:local .
 
 echo "Building core-service:local (BASE_REGISTRY=$BASE_REGISTRY)..."
 DOCKER_BUILDKIT=1 docker build \
   --build-arg BASE_REGISTRY="$BASE_REGISTRY" \
   --secret id=npm_token,src="$NPM_TOKEN_FILE" \
-  -t core-service:local ./services/core-service
+  -f services/core-service/Dockerfile \
+  -t core-service:local .
 
 echo ""
 echo "Images built:"

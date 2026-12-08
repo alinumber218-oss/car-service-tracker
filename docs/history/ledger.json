@@ -1,0 +1,461 @@
+{
+  "_about": "Single source of truth for the project history. Edit with scripts/history/history.py add, never by hand in the generated files (CHANGELOG.md, steps/*.md, docs/wiki/History.md). Sync to GitLab/GitHub with their bootstrap.py 'history' command.",
+  "releases": [
+    {
+      "tag": "v0.1.0",
+      "milestone": "01 GitLab planning",
+      "ref": "b1b3ade",
+      "prerelease": false,
+      "title": "GitLab planning",
+      "note": "Ref is the commit you pushed to localorigin (e73e3e8..b1b3ade). Pass --ref-override COMMIT if yours differs."
+    },
+    {
+      "tag": "v0.2.0",
+      "milestone": "02 Nexus",
+      "ref": "main",
+      "prerelease": false,
+      "title": "Nexus",
+      "note": "The Nexus work was delivered as zip files and is first committed together with step 3a, so this tag and the step 3a work land on the same commit."
+    }
+  ],
+  "entries": [
+    {
+      "id": "S01-01",
+      "date": "2026-12-06",
+      "step": "01",
+      "milestone": "01 GitLab planning",
+      "type": "chore",
+      "issue": "Set up GitLab labels, milestones, work items and wiki",
+      "done": true,
+      "title": "GitLab planning automation",
+      "summary": "scripts/gitlab/bootstrap.py creates the project, 13 scoped labels, 10 milestones, 24 work items and 6 wiki pages from scripts/gitlab/plan.json. It is a dry run unless --apply is given and skips items that already exist. The 'release' command tags and releases a milestone.",
+      "why": "The plan lives in GitLab (board, wiki, milestones) instead of in chat, so it survives and can be reviewed.",
+      "files": [
+        "scripts/gitlab/bootstrap.py",
+        "scripts/gitlab/plan.json",
+        "scripts/gitlab/README.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Roadmap.md",
+        "docs/wiki/Architecture.md",
+        "docs/wiki/Environment.md",
+        "docs/wiki/Decisions.md",
+        "docs/wiki/Working-Agreement.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "curl -I http://ali-devops:8080",
+          "note": "check GitLab answers"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/gitlab/bootstrap.py setup",
+          "note": "dry run"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/gitlab/bootstrap.py setup --apply --project mygroup/car-service",
+          "note": "create everything in the existing group project"
+        },
+        {
+          "who": "you",
+          "cmd": "git remote add localorigin http://ali-devops:8080/mygroup/car-service.git",
+          "note": "GitLab remote; GitHub stays as origin"
+        },
+        {
+          "who": "you",
+          "cmd": "git push localorigin main",
+          "note": "pushed e73e3e8..b1b3ade"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/gitlab/bootstrap.py release --milestone \"01 GitLab planning\" --apply",
+          "note": "tag v0.1.0 and release"
+        }
+      ],
+      "problems": [
+        "Running the script with no command printed a usage error. The command (setup) is required.",
+        "A project access token cannot create projects: 'namespace is not valid'. Fix: use a personal access token with the api scope.",
+        "The first run created root/car-service-tracker (wrong place). Later runs used --project mygroup/car-service. The duplicate must be deleted by hand.",
+        "First push went to GitHub (origin) instead of GitLab (localorigin). Harmless. Typos 'git push origin min' and 'git git push' did nothing."
+      ],
+      "result": "Board, labels, milestones and wiki exist in GitLab project mygroup/car-service."
+    },
+    {
+      "id": "S02-01",
+      "date": "2026-12-06",
+      "step": "02",
+      "milestone": "02 Nexus",
+      "type": "chore",
+      "issue": "Create Nexus proxy, hosted and group repositories",
+      "done": true,
+      "title": "Nexus repositories, realms and accounts",
+      "summary": "scripts/nexus/bootstrap.py creates the repositories listed in scripts/nexus/repos.json (npmjs-proxy, npm-hosted, npm-group; maven-google, maven-gradle-plugins, maven-android group; docker proxies for Docker Hub, ghcr, quay and registry.k8s.io; docker-hosted on port 8083; docker-group on port 8082), turns on the Docker and npm token realms, and creates 'builder' (read) and 'publisher' accounts. 'check' downloads one file through each group.",
+      "why": "Every download (npm, Maven, Docker images) should come from the local Nexus, as requested.",
+      "files": [
+        "scripts/nexus/bootstrap.py",
+        "scripts/nexus/repos.json",
+        "scripts/nexus/README.md",
+        "docs/wiki/Nexus.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "python3 scripts/nexus/bootstrap.py setup --apply",
+          "note": "create repositories and realms"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/nexus/bootstrap.py check",
+          "note": "result: all 7 checks ok"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/nexus/bootstrap.py users --apply",
+          "note": "builder and publisher accounts (still to be run by you)"
+        }
+      ],
+      "problems": [
+        "bootstrap.py setup failed with a JSON decode error. Cause: my code read only the first 2000 bytes of a reply. Fixed with a 'limit' parameter and re-delivered.",
+        "I wrongly said Nexus has no CocoaPods format. It has. Corrected, and docs/NEXUS.md rewritten."
+      ],
+      "result": "Nexus 3.99 repositories exist and 'check' passed 7 of 7. Community edition limits: 40,000 components and 100,000 requests per day."
+    },
+    {
+      "id": "S02-02",
+      "date": "2026-12-06",
+      "step": "02",
+      "milestone": "02 Nexus",
+      "type": "chore",
+      "issue": "Create Nexus proxy, hosted and group repositories",
+      "done": true,
+      "title": "Docker registry login through Nexus",
+      "summary": "Docker pulls use ali-devops:8082 (group), pushes use ali-devops:8083 (hosted). Both are plain HTTP, so they must be in insecure-registries on the Mac (Docker Desktop > Settings > Docker Engine) and on the VM (/etc/docker/daemon.json). The Docker Bearer Token realm must be active.",
+      "why": "Docker refuses plain-HTTP registries unless told otherwise.",
+      "files": [
+        "docs/NEXUS.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "{\"insecure-registries\": [\"ali-devops:8082\", \"ali-devops:8083\"]}",
+          "note": "add to Docker Engine settings on the Mac, and to /etc/docker/daemon.json on the VM, then restart Docker"
+        },
+        {
+          "who": "you",
+          "cmd": "docker login ali-devops:8082",
+          "note": "result: Login Succeeded"
+        }
+      ],
+      "problems": [
+        "'server gave HTTP response to HTTPS client': the VM's daemon.json had no insecure-registries entry.",
+        "403 on login until the Bearer Token realm was active and the right credentials were used."
+      ],
+      "result": "docker login to ali-devops:8082 succeeds on the Mac."
+    },
+    {
+      "id": "S02-03",
+      "date": "2026-12-06",
+      "step": "02",
+      "milestone": "02 Nexus",
+      "type": "chore",
+      "issue": "Point builds and the cluster at Nexus",
+      "done": true,
+      "title": "Point npm, Maven and Docker builds at Nexus",
+      "summary": "Four .npmrc files use npm-group with ${NEXUS_NPM_TOKEN}. shared-types publishes to npm-hosted. Dockerfiles take BASE_REGISTRY (default ali-devops:8082/library) and read the npm token from a BuildKit secret, so it is never stored in an image layer. Gradle uses an init script and a wrapper that download from Nexus. kind-nodes-registry.sh lets the Docker Desktop Kubernetes nodes pull from Nexus.",
+      "why": "Builds must not depend on the public internet and must not leak the token.",
+      "files": [
+        "package.json",
+        ".npmrc",
+        "services/auth-service/.npmrc",
+        "services/core-service/.npmrc",
+        "mobile/.npmrc",
+        "libs/shared-types/package.json",
+        "docker-compose.yml",
+        "scripts/linux/k8s-build-images.sh",
+        "scripts/windows/k8s-build-images.ps1",
+        "mobile/android/build.gradle",
+        "mobile/android/nexus-init.gradle",
+        "mobile/android/gradle/wrapper/gradle-wrapper.properties",
+        "scripts/nexus/npm_token.py",
+        "scripts/nexus/kind-nodes-registry.sh",
+        "docs/NEXUS.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "python3 scripts/nexus/npm_token.py",
+          "note": "save an npm token in secrets/ (still to be run)"
+        },
+        {
+          "who": "you",
+          "cmd": "export NEXUS_NPM_TOKEN=\"$(cat secrets/nexus_npm_token.txt)\"",
+          "note": "needed in the shell that runs npm; npm fails on any command if the variable is unset (an empty value is fine)"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/nexus/kind-nodes-registry.sh",
+          "note": "run again whenever the cluster is reset (still to be run)"
+        },
+        {
+          "who": "you",
+          "cmd": "docker pull ali-devops:8082/library/alpine:3.20",
+          "note": "proves pulls work through Nexus (still to be run)"
+        }
+      ],
+      "problems": [
+        "Gradle wrapper credentials cannot come from environment variables. They must be in ~/.gradle/gradle.properties as systemProp.gradle.wrapperUser and wrapperPassword.",
+        "Not yet routed through Nexus: GitLab CI, CocoaPods, RubyGems, the Android SDK, apt and apk packages."
+      ],
+      "result": "Configuration is in place. Not yet proven end to end: a real docker build and npm install through Nexus on the Mac (step 3a follow-up) and in CI (step 4)."
+    },
+    {
+      "id": "S03-01",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Catch async errors in all Express routes",
+      "done": true,
+      "title": "Async errors no longer crash the services",
+      "summary": "Every route handler is wrapped in asyncHandler. New notFound and errorHandler middleware answer 404, 400 (malformed JSON), 413 (body too large) and 500 without leaking details. createApp() was split out of index.ts so tests can use it. Register returns 409 on a duplicate email.",
+      "why": "Express 4 does not catch rejected promises: one bad request could kill the process.",
+      "files": [
+        "services/*/src/middleware/asyncHandler.ts",
+        "services/*/src/middleware/errors.ts",
+        "services/*/src/app.ts",
+        "services/*/src/index.ts",
+        "services/auth-service/src/routes/auth.ts",
+        "services/core-service/src/routes/vehicles.ts",
+        "services/core-service/src/routes/serviceLogs.ts"
+      ],
+      "commands": [],
+      "problems": [],
+      "result": "Verified by tests and a smoke test of the compiled services."
+    },
+    {
+      "id": "S03-02",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Load .env before database pools are created",
+      "done": true,
+      "title": "Configuration is loaded first and checked at start",
+      "summary": "import 'dotenv/config' is the first line of index.ts and migrate.ts in both services. assertConfig() stops the service with a clear message when required variables are missing (core: VEHICLE_DATABASE_URL, SERVICELOG_DATABASE_URL, JWT_ACCESS_SECRET; auth: DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET).",
+      "why": "Pools were created before .env was read, and a missing variable gave an obscure failure later.",
+      "files": [
+        "services/*/src/config.ts",
+        "services/*/src/index.ts",
+        "services/*/src/db/migrate.ts"
+      ],
+      "commands": [],
+      "problems": [],
+      "result": "Smoke test: the compiled service refuses to start without config and prints which variable is missing."
+    },
+    {
+      "id": "S03-03",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Harden the RabbitMQ publisher",
+      "done": true,
+      "title": "RabbitMQ outage no longer breaks requests",
+      "summary": "The publisher listens for connection and channel errors and closes, shares one connect attempt, waits 5 seconds between retries, closes half-open connections, and never throws. Creating a service log still returns 201 when RabbitMQ is down.",
+      "why": "An unhandled amqplib 'error' event crashed the process.",
+      "files": [
+        "services/core-service/src/events/publisher.ts",
+        "services/core-service/src/events/publisher.test.ts"
+      ],
+      "commands": [],
+      "problems": [],
+      "result": "8 unit tests; smoke test with RabbitMQ down: 201 returned, service alive, outage logged once."
+    },
+    {
+      "id": "S03-04",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Fix shared-types so Docker builds work",
+      "done": true,
+      "title": "Docker images build from the repository root",
+      "summary": "Both Dockerfiles now build from the repo root with npm ci --workspace, build shared-types first, and run on Node 24. One root .dockerignore replaces the per-service ones. docker-compose.yml, both build scripts and the CI build job use context '.' with -f services/<name>/Dockerfile.",
+      "why": "The services are npm workspaces sharing one lockfile and libs/shared-types. Building inside a service folder failed with: failed to compute cache key ... \"/tsconfig.json\": not found.",
+      "files": [
+        "services/auth-service/Dockerfile",
+        "services/core-service/Dockerfile",
+        ".dockerignore",
+        "docker-compose.yml",
+        "scripts/linux/k8s-build-images.sh",
+        "scripts/windows/k8s-build-images.ps1",
+        ".gitlab-ci.yml",
+        "docs/NEXUS.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "docker build -f services/core-service/Dockerfile --secret id=npm_token,src=secrets/nexus_npm_token.txt -t core-service:local .",
+          "note": "from the repo root"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/linux/k8s-build-images.sh",
+          "note": "builds both images"
+        }
+      ],
+      "problems": [
+        "The sandbox has no Docker daemon, so the Dockerfiles were not run. Each build step was reproduced with npm in a scratch folder instead (install, build, production install, module load)."
+      ],
+      "result": "Simulated layers pass for both services. A real docker build on the Mac is still to be confirmed."
+    },
+    {
+      "id": "S03-05",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Fix mileage rollback and gateway POST redirect",
+      "done": true,
+      "title": "Mileage updates are safe, validated; gateway no longer redirects POST",
+      "summary": "The mileage endpoint runs in a transaction with SELECT ... FOR UPDATE and answers 409 when the new reading is lower. Ids must be UUIDs (404 otherwise), dates must be real dates, cost and mileage have limits (mileage at most 10,000,000). DATE columns are returned as 'YYYY-MM-DD'. A foreign-key error becomes 400. nginx uses regex locations so POST /vehicles is not answered with a 301.",
+      "why": "Two requests at once could save a lower mileage, bad input caused 500s, and the gateway redirected POST requests.",
+      "files": [
+        "services/core-service/src/routes/vehicles.ts",
+        "services/core-service/src/routes/serviceLogs.ts",
+        "services/core-service/src/utils/validation.ts",
+        "services/core-service/src/db/pool.ts",
+        "infra/gateway/nginx.conf"
+      ],
+      "commands": [],
+      "problems": [
+        "The nginx change could not be tested here (no nginx in the sandbox)."
+      ],
+      "result": "Behaviour changes to know about: DATE format, mileage cap. Check POST /vehicles through the gateway on the Mac."
+    },
+    {
+      "id": "S03-06",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "test",
+      "issue": "Catch async errors in all Express routes",
+      "done": true,
+      "title": "Test modules: Jest, supertest and real-PostgreSQL integration tests",
+      "summary": "core-service has 56 tests and auth-service 26. Integration tests build the real app, run the SQL migrations in a throwaway database and call the endpoints. Without TEST_DATABASE_URL they are skipped (core 32 pass and 24 skipped; auth 9 and 17). scripts/test.sh starts a disposable Postgres in Docker. docs/TESTING.md explains it. Tests are excluded from production builds (tsconfig.build.json).",
+      "why": "Requested 'use test modules'; the old tests covered only token and mileage helpers.",
+      "files": [
+        "services/*/jest.config.js",
+        "services/*/tsconfig.build.json",
+        "services/*/src/test/db.ts",
+        "services/*/src/app.integration.test.ts",
+        "services/*/src/middleware/errors.test.ts",
+        "services/core-service/src/events/publisher.test.ts",
+        "services/core-service/src/utils/validation.test.ts",
+        "scripts/test.sh",
+        "docs/TESTING.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh",
+          "note": "disposable Postgres, all tests"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh --unit",
+          "note": "no database"
+        },
+        {
+          "who": "me",
+          "cmd": "TEST_DATABASE_URL=postgresql://app_user:app_password@127.0.0.1:54329/postgres npm test",
+          "note": "sandbox PostgreSQL 16; results 56 and 26 passed"
+        }
+      ],
+      "problems": [
+        "A mutation check (breaking asyncHandler on purpose) hung and left the file mutated. Restored from backup and verified.",
+        "Stale compiled test files in dist/ caused phantom failures. Fixed by rebuilding from a clean dist and excluding tests from the build."
+      ],
+      "result": "All tests green against a real PostgreSQL. Mutation checks confirmed the tests fail when the code is broken."
+    },
+    {
+      "id": "S03-07",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "chore",
+      "issue": "Upgrade Node 20 to a supported version",
+      "done": true,
+      "title": "Node 24 LTS in images and CI, bcryptjs instead of bcrypt",
+      "summary": "Images and the CI job use node:24-alpine; root engines is >=22.0.0 (the sandbox runs 22). bcrypt (native binary downloaded from github.com, so not through Nexus) is replaced by bcryptjs. The lockfile now has only registry.npmjs.org URLs, so it can be rewritten for Nexus. @types/node is ^22 and supertest was added.",
+      "why": "Node 20 is end of life, and the native download bypassed Nexus.",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "services/auth-service/package.json",
+        "services/auth-service/src/routes/auth.ts",
+        ".gitlab-ci.yml",
+        "README.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "brew install node@24",
+          "note": "the Mac had no npm ('zsh: command not found: npm')"
+        },
+        {
+          "who": "you",
+          "cmd": "npm install",
+          "note": "from the repo root, refreshes node_modules"
+        }
+      ],
+      "problems": [
+        "esbuild and fsevents (dev tools) still have install scripts; they ship prebuilt binaries inside their npm packages, so nothing else is downloaded."
+      ],
+      "result": "Both services build, lint and pass tests on Node 22 in the sandbox. Node 24 is untested here."
+    },
+    {
+      "id": "S03-08",
+      "date": "2026-12-06",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "docs",
+      "issue": "Keep a change history and copy it to GitLab and GitHub",
+      "done": true,
+      "title": "Change ledger, history sync to GitLab and GitHub",
+      "summary": "docs/history/ledger.json records every change with its commands, problems and result. history.py generates CHANGELOG.md, COMMANDS.md, per-step files and the wiki page History. The 'history' command of scripts/gitlab/bootstrap.py and the new scripts/github/bootstrap.py copy it into work item comments, close finished work items and milestones, create tags and releases, and update the wiki. sync.sh runs it all.",
+      "why": "Requested: keep labels, wiki, work items, releases, tags and a history of changes and commands for every step, in GitLab and in GitHub. Both servers get the same record, and the files in the repository are the fallback.",
+      "files": [
+        "docs/history/ledger.json",
+        "scripts/history/history.py",
+        "scripts/history/sync.sh",
+        "scripts/gitlab/bootstrap.py",
+        "scripts/github/bootstrap.py",
+        "docs/history/README.md",
+        "scripts/github/README.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh",
+          "note": "preview what would be created"
+        },
+        {
+          "who": "you",
+          "cmd": "GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh --apply",
+          "note": "copy the history to both servers"
+        },
+        {
+          "who": "me",
+          "cmd": "python3 scripts/history/history.py render",
+          "note": "regenerate the history files"
+        }
+      ],
+      "problems": [
+        "The sandbox cannot reach your GitLab or GitHub (and the GitHub push is refused), so both scripts were tested only against stand-in servers: first run creates everything, second run changes nothing but the wiki page."
+      ],
+      "result": "Preview on your servers first; send me any error message (never a token)."
+    }
+  ]
+}

@@ -71,7 +71,7 @@ car-service-tracker/
 
 ## Prerequisites
 
-- **Node.js 20+** and **npm 10+** (for local development without Docker)
+- **Node.js 24 LTS** (22 works) and **npm 10+** (for local development without Docker)
 - **Docker Desktop** with Kubernetes enabled (Settings → Kubernetes → Enable Kubernetes) — works the same way on Windows, macOS, and Linux; this is the recommended way to run the cluster locally (see `k8s/README.md` for the `kind` alternative)
 - **kubectl** and **kustomize** (or `kubectl apply -k`, which has it built in)
 - **Android Studio** with the Android SDK, and/or **Xcode** (macOS only) — to run the mobile app, see `mobile/README.md`
@@ -192,10 +192,18 @@ Each service auto-reloads on file changes (via `tsx watch`).
 
 ---
 
+## Project history
+
+Every change, with the commands that were run, is recorded in `docs/history/` and copied to GitLab and GitHub. See `docs/history/README.md`.
+
+---
+
 ## Running tests
 
+Full run including database tests: `./scripts/test.sh` (see `docs/TESTING.md`).
+
 ```bash
-# All services:
+# All services (database tests are skipped without TEST_DATABASE_URL):
 npm run test
 
 # Just one service:

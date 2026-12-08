@@ -1,0 +1,169 @@
+# Commands
+
+Every command from the ledger, in order. 'you' means it must be run on your machine; 'me' means it was run in my sandbox.
+
+## S01-01 GitLab planning automation
+
+- (you) check GitLab answers
+
+  ```
+  curl -I http://ali-devops:8080
+  ```
+
+- (you) dry run
+
+  ```
+  python3 scripts/gitlab/bootstrap.py setup
+  ```
+
+- (you) create everything in the existing group project
+
+  ```
+  python3 scripts/gitlab/bootstrap.py setup --apply --project mygroup/car-service
+  ```
+
+- (you) GitLab remote; GitHub stays as origin
+
+  ```
+  git remote add localorigin http://ali-devops:8080/mygroup/car-service.git
+  ```
+
+- (you) pushed e73e3e8..b1b3ade
+
+  ```
+  git push localorigin main
+  ```
+
+- (you) tag v0.1.0 and release
+
+  ```
+  python3 scripts/gitlab/bootstrap.py release --milestone "01 GitLab planning" --apply
+  ```
+
+## S02-01 Nexus repositories, realms and accounts
+
+- (you) create repositories and realms
+
+  ```
+  python3 scripts/nexus/bootstrap.py setup --apply
+  ```
+
+- (you) result: all 7 checks ok
+
+  ```
+  python3 scripts/nexus/bootstrap.py check
+  ```
+
+- (you) builder and publisher accounts (still to be run by you)
+
+  ```
+  python3 scripts/nexus/bootstrap.py users --apply
+  ```
+
+## S02-02 Docker registry login through Nexus
+
+- (you) add to Docker Engine settings on the Mac, and to /etc/docker/daemon.json on the VM, then restart Docker
+
+  ```
+  {"insecure-registries": ["ali-devops:8082", "ali-devops:8083"]}
+  ```
+
+- (you) result: Login Succeeded
+
+  ```
+  docker login ali-devops:8082
+  ```
+
+## S02-03 Point npm, Maven and Docker builds at Nexus
+
+- (you) save an npm token in secrets/ (still to be run)
+
+  ```
+  python3 scripts/nexus/npm_token.py
+  ```
+
+- (you) needed in the shell that runs npm; npm fails on any command if the variable is unset (an empty value is fine)
+
+  ```
+  export NEXUS_NPM_TOKEN="$(cat secrets/nexus_npm_token.txt)"
+  ```
+
+- (you) run again whenever the cluster is reset (still to be run)
+
+  ```
+  ./scripts/nexus/kind-nodes-registry.sh
+  ```
+
+- (you) proves pulls work through Nexus (still to be run)
+
+  ```
+  docker pull ali-devops:8082/library/alpine:3.20
+  ```
+
+## S03-04 Docker images build from the repository root
+
+- (you) from the repo root
+
+  ```
+  docker build -f services/core-service/Dockerfile --secret id=npm_token,src=secrets/nexus_npm_token.txt -t core-service:local .
+  ```
+
+- (you) builds both images
+
+  ```
+  ./scripts/linux/k8s-build-images.sh
+  ```
+
+## S03-06 Test modules: Jest, supertest and real-PostgreSQL integration tests
+
+- (you) disposable Postgres, all tests
+
+  ```
+  ./scripts/test.sh
+  ```
+
+- (you) no database
+
+  ```
+  ./scripts/test.sh --unit
+  ```
+
+- (me) sandbox PostgreSQL 16; results 56 and 26 passed
+
+  ```
+  TEST_DATABASE_URL=postgresql://app_user:app_password@127.0.0.1:54329/postgres npm test
+  ```
+
+## S03-07 Node 24 LTS in images and CI, bcryptjs instead of bcrypt
+
+- (you) the Mac had no npm ('zsh: command not found: npm')
+
+  ```
+  brew install node@24
+  ```
+
+- (you) from the repo root, refreshes node_modules
+
+  ```
+  npm install
+  ```
+
+## S03-08 Change ledger, history sync to GitLab and GitHub
+
+- (you) preview what would be created
+
+  ```
+  GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh
+  ```
+
+- (you) copy the history to both servers
+
+  ```
+  GITLAB_TOKEN=... GITHUB_TOKEN=... ./scripts/history/sync.sh --apply
+  ```
+
+- (me) regenerate the history files
+
+  ```
+  python3 scripts/history/history.py render
+  ```

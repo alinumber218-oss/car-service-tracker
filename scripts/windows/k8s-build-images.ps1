@@ -22,13 +22,15 @@ Write-Host "Building auth-service:local (BASE_REGISTRY=$BaseRegistry)..."
 docker build `
   --build-arg BASE_REGISTRY=$BaseRegistry `
   --secret id=npm_token,src=$NpmTokenFile `
-  -t auth-service:local .\services\auth-service
+  -f services/auth-service/Dockerfile `
+  -t auth-service:local .
 
 Write-Host "Building core-service:local (BASE_REGISTRY=$BaseRegistry)..."
 docker build `
   --build-arg BASE_REGISTRY=$BaseRegistry `
   --secret id=npm_token,src=$NpmTokenFile `
-  -t core-service:local .\services\core-service
+  -f services/core-service/Dockerfile `
+  -t core-service:local .
 
 Write-Host ""
 Write-Host "Images built:"

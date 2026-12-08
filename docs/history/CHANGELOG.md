@@ -1,0 +1,39 @@
+# Changelog
+
+Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
+
+## 03 Code fixes and tests - in progress
+
+### Fixed
+
+- **S03-01** Async errors no longer crash the services: Verified by tests and a smoke test of the compiled services.
+- **S03-02** Configuration is loaded first and checked at start: Smoke test: the compiled service refuses to start without config and prints which variable is missing.
+- **S03-03** RabbitMQ outage no longer breaks requests: 8 unit tests; smoke test with RabbitMQ down: 201 returned, service alive, outage logged once.
+- **S03-04** Docker images build from the repository root: Simulated layers pass for both services. A real docker build on the Mac is still to be confirmed.
+- **S03-05** Mileage updates are safe, validated; gateway no longer redirects POST: Behaviour changes to know about: DATE format, mileage cap. Check POST /vehicles through the gateway on the Mac.
+
+### Tests
+
+- **S03-06** Test modules: Jest, supertest and real-PostgreSQL integration tests: All tests green against a real PostgreSQL. Mutation checks confirmed the tests fail when the code is broken.
+
+### Changed
+
+- **S03-07** Node 24 LTS in images and CI, bcryptjs instead of bcrypt: Both services build, lint and pass tests on Node 22 in the sandbox. Node 24 is untested here.
+
+### Documentation
+
+- **S03-08** Change ledger, history sync to GitLab and GitHub: Preview on your servers first; send me any error message (never a token).
+
+## 02 Nexus - v0.2.0
+
+### Changed
+
+- **S02-01** Nexus repositories, realms and accounts: Nexus 3.99 repositories exist and 'check' passed 7 of 7. Community edition limits: 40,000 components and 100,000 requests per day.
+- **S02-02** Docker registry login through Nexus: docker login to ali-devops:8082 succeeds on the Mac.
+- **S02-03** Point npm, Maven and Docker builds at Nexus: Configuration is in place. Not yet proven end to end: a real docker build and npm install through Nexus on the Mac (step 3a follow-up) and in CI (step 4).
+
+## 01 GitLab planning - v0.1.0
+
+### Changed
+
+- **S01-01** GitLab planning automation: Board, labels, milestones and wiki exist in GitLab project mygroup/car-service.
