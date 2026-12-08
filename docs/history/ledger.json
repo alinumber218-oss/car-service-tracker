@@ -492,6 +492,32 @@
         "The first run reported 8 empty failures; the cause (TS2307) was only visible in the coverage output."
       ],
       "result": "core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%)."
+    },
+    {
+      "id": "S03-10",
+      "date": "2026-12-07",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Upgrade Node 20 to a supported version",
+      "done": true,
+      "title": "CI image really on Node 24",
+      "summary": "S03-07 recorded CI as node:24-alpine, but .gitlab-ci.yml still had node:20-alpine, so CI tested on Node 20 while the Dockerfiles ship Node 24. NODE_IMAGE is now node:24-alpine.",
+      "why": "CI should test on the Node version that is shipped.",
+      "files": [
+        ".gitlab-ci.yml"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "grep -n 'node:' .gitlab-ci.yml",
+          "note": "found node:20-alpine"
+        }
+      ],
+      "problems": [
+        "The change listed in S03-07 was never in the repository; the entry was written from the delivered patch, not checked against the repo."
+      ],
+      "result": "CI and Dockerfiles use the same Node major version."
     }
   ]
 }

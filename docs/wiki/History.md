@@ -282,6 +282,32 @@ you ran: after: auth-service 26/26, core-service 56/56
 
 **Result:** core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%).
 
+### S03-10 CI image really on Node 24
+
+*2026-12-07 · Fixed · milestone 03 Code fixes and tests · work item: Upgrade Node 20 to a supported version*
+
+S03-07 recorded CI as node:24-alpine, but .gitlab-ci.yml still had node:20-alpine, so CI tested on Node 20 while the Dockerfiles ship Node 24. NODE_IMAGE is now node:24-alpine.
+
+**Why:** CI should test on the Node version that is shipped.
+
+**Files**
+
+- `.gitlab-ci.yml`
+
+**Commands**
+
+you ran: found node:20-alpine
+
+```
+grep -n 'node:' .gitlab-ci.yml
+```
+
+**Problems and fixes**
+
+- The change listed in S03-07 was never in the repository; the entry was written from the delivered patch, not checked against the repo.
+
+**Result:** CI and Dockerfiles use the same Node major version.
+
 ## 02 Nexus (v0.2.0)
 
 ### S02-01 Nexus repositories, realms and accounts

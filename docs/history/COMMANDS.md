@@ -187,3 +187,11 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/test.sh
   ```
+
+## S03-10 CI image really on Node 24
+
+- (you) found node:20-alpine
+
+  ```
+  grep -n 'node:' .gitlab-ci.yml
+  ```

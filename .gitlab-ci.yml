@@ -17,7 +17,7 @@ variables:
   # Variables once Nexus is set up (see docs/NEXUS.md). Left as the public
   # registry by default so the pipeline works before Nexus is configured.
   NEXUS_DOCKER_PROXY_HOST: "docker.io/library"
-  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:20-alpine"
+  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine"
 
 # ---------------------------------------------------------------------------
 # Reusable job template - each service reruns the same steps, scoped to its
