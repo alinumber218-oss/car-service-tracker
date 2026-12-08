@@ -1,0 +1,17 @@
+gitlabUrl: http://ali-devops:8080/
+rbac:
+  create: true
+hostAliases:
+  - ip: "192.168.64.2"
+    hostnames: ["ali-devops"]
+runners:
+  secret: gitlab-runner-secret
+  config: |
+    [[runners]]
+      [runners.kubernetes]
+        namespace = "gitlab-runner"
+        image = "docker.io/library/alpine:3.20"
+        privileged = true
+        [[runners.kubernetes.host_aliases]]
+          ip = "192.168.64.2"
+          hostnames = ["ali-devops"]
