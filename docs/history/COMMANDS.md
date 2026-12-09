@@ -209,3 +209,49 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   POST /api/v4/projects/1/ci/lint?dry_run=true
   ```
+
+## S04-02 Kubernetes GitLab runner installed with Helm
+
+- (you) Helm 4.3.3
+
+  ```
+  brew install helm
+  ```
+
+- (you) chart repository
+
+  ```
+  helm repo add gitlab https://charts.gitlab.io
+  ```
+
+- (you) runner token kept out of Git
+
+  ```
+  kubectl -n gitlab-runner create secret generic gitlab-runner-secret
+  ```
+
+- (you) runner registered
+
+  ```
+  helm install gitlab-runner gitlab/gitlab-runner -n gitlab-runner --version 0.95.2
+  ```
+
+- (you) three times, to add settings
+
+  ```
+  helm upgrade gitlab-runner gitlab/gitlab-runner -n gitlab-runner
+  ```
+
+- (you)  docker exec -i desktop-worker ctr -n k8s.io images import -|image preload, both workers
+
+  ```
+  docker save 
+  ```
+
+## S04-03 First pipeline passes on the runner
+
+- (you) all jobs green
+
+  ```
+  GitLab: Retry the failed jobs
+  ```

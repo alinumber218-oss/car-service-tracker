@@ -24,17 +24,10 @@ jobs — no extra config needed in this repo.
 
 ## 3. Register a Kubernetes-executor GitLab Runner
 
-Rather than a static runner VM, register a runner that itself runs as pods
-inside your Kubernetes cluster, so it scales with pipeline load:
-
-```bash
-helm repo add gitlab https://charts.gitlab.io
-helm install gitlab-runner gitlab/gitlab-runner \
-  --namespace gitlab-runner --create-namespace \
-  --set gitlabUrl=https://gitlab.yourcompany.example.com \
-  --set runnerRegistrationToken=<token-from-gitlab-admin-area> \
-  --set runners.executor=kubernetes
-```
+The runner runs as pods in the cluster and is installed with Helm using a runner
+**authentication token** (the old registration token is no longer used).
+The full procedure, the values file and the problems found on this setup are in
+[RUNNER.md](RUNNER.md).
 
 ## 4. Set required CI/CD variables
 

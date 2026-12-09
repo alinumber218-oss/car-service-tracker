@@ -551,6 +551,85 @@
         "No runner has executed the pipeline yet, so the executor settings (TEST_DB_HOST, DOCKER_HOST) and Nexus reachability from pods are untested."
       ],
       "result": "Pipeline file valid; the work item stays open until a pipeline passes on a runner."
+    },
+    {
+      "id": "S04-02",
+      "date": "2026-12-08",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "feature",
+      "issue": "Register a Kubernetes GitLab runner",
+      "done": true,
+      "title": "Kubernetes GitLab runner installed with Helm",
+      "summary": "Created a project runner in GitLab (authentication token, untagged jobs allowed). The token is stored only in the Kubernetes secret gitlab-runner-secret in namespace gitlab-runner. Installed chart gitlab/gitlab-runner 0.95.2 (app 19.6.2, same as GitLab) with infra/gitlab-runner/values.yaml: host aliases so the manager and the job pods resolve ali-devops (192.168.64.2), privileged job pods for Docker-in-Docker, request_concurrency 4, a service account, the helper image pinned to arm64 and pull_policy if-not-present. The Docker Desktop nodes could not pull the helper image from registry.gitlab.com, so it and the node, python and postgres images were pulled on the Mac and imported into both worker nodes with ctr. Procedure and reasons are in docs/RUNNER.md.",
+      "why": "No runner existed, so every pipeline was stuck.",
+      "files": [
+        "infra/gitlab-runner/values.yaml",
+        "docs/RUNNER.md",
+        "docs/CI_CD.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "brew install helm",
+          "note": "Helm 4.3.3"
+        },
+        {
+          "who": "you",
+          "cmd": "helm repo add gitlab https://charts.gitlab.io",
+          "note": "chart repository"
+        },
+        {
+          "who": "you",
+          "cmd": "kubectl -n gitlab-runner create secret generic gitlab-runner-secret",
+          "note": "runner token kept out of Git"
+        },
+        {
+          "who": "you",
+          "cmd": "helm install gitlab-runner gitlab/gitlab-runner -n gitlab-runner --version 0.95.2",
+          "note": "runner registered"
+        },
+        {
+          "who": "you",
+          "cmd": "helm upgrade gitlab-runner gitlab/gitlab-runner -n gitlab-runner",
+          "note": "three times, to add settings"
+        },
+        {
+          "who": "you",
+          "cmd": "docker save ",
+          "note": " docker exec -i desktop-worker ctr -n k8s.io images import -|image preload, both workers"
+        }
+      ],
+      "problems": [
+        "Job pods failed with 'short read: expected 364 bytes but got 0: unexpected EOF' pulling the helper image; the runner also asked for an x86_64 helper on arm64 nodes. Fixed by pinning the arm64 helper and importing images into the nodes.",
+        "Running helm install a second time failed with 'cannot reuse a name that is still in use'; harmless, helm upgrade is the right command.",
+        "The plan says to install the chart from Nexus; it came from charts.gitlab.io because Nexus has no Helm repository yet (step 5)."
+      ],
+      "result": "Runner online; jobs are picked up and run."
+    },
+    {
+      "id": "S04-03",
+      "date": "2026-12-08",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "test",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "First pipeline passes on the runner",
+      "summary": "Every job on step3a-fixes-tests succeeded: lint, test (auth-service and core-service against a throwaway PostgreSQL, so the integration tests run), check:node-version, check:history and secret-detection. Build, scan and deploy only run on main and have not run yet. Digest pinning of the tool images is still open.",
+      "why": "",
+      "files": [],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "GitLab: Retry the failed jobs",
+          "note": "all jobs green"
+        }
+      ],
+      "problems": [
+        "Build, scan and deploy are untested: they need the GitLab container registry, Docker-in-Docker and, for deploy, a cluster context."
+      ],
+      "result": "Branch pipeline green on the Kubernetes runner."
     }
   ]
 }

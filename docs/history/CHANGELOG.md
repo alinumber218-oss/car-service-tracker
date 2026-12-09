@@ -8,6 +8,14 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 
 - **S04-01** Pipeline rewritten and validated by GitLab: Pipeline file valid; the work item stays open until a pipeline passes on a runner.
 
+### Added
+
+- **S04-02** Kubernetes GitLab runner installed with Helm: Runner online; jobs are picked up and run.
+
+### Tests
+
+- **S04-03** First pipeline passes on the runner: Branch pipeline green on the Kubernetes runner.
+
 ## 03 Code fixes and tests - in progress
 
 ### Fixed
