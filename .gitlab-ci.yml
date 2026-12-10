@@ -210,6 +210,7 @@ sonarqube-scan:
     # The GitLab registry (registry_external_url on the GitLab VM) speaks plain
     # HTTP, which Docker refuses unless the daemon is told it is insecure.
     - name: $DIND_IMAGE
+      entrypoint: ["dockerd-entrypoint.sh"]
       command: ["--insecure-registry=ali-devops:5050"]
   variables:
     DOCKER_BUILDKIT: "1"
@@ -218,6 +219,7 @@ sonarqube-scan:
     DOCKER_HOST: tcp://localhost:2375
     DOCKER_TLS_CERTDIR: ""
   script:
+    - for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
     - docker info | sed -n '/Insecure Registries/,+3p'
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     # NEXUS_NPM_TOKEN is read as a build secret (never baked into a layer -
