@@ -207,7 +207,10 @@ sonarqube-scan:
   stage: build
   image: $DOCKER_IMAGE
   services:
-    - $DIND_IMAGE
+    # The GitLab registry (registry_external_url on the GitLab VM) speaks plain
+    # HTTP, which Docker refuses unless the daemon is told it is insecure.
+    - name: $DIND_IMAGE
+      command: ["--insecure-registry=ali-devops:5050"]
   variables:
     DOCKER_BUILDKIT: "1"
     # Kubernetes executor: dind listens on localhost, without TLS. With the
@@ -215,6 +218,7 @@ sonarqube-scan:
     DOCKER_HOST: tcp://localhost:2375
     DOCKER_TLS_CERTDIR: ""
   script:
+    - docker info | sed -n '/Insecure Registries/,+3p'
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     # NEXUS_NPM_TOKEN is read as a build secret (never baked into a layer -
     # see each service's Dockerfile). Empty is fine while Nexus allows
@@ -262,6 +266,9 @@ build:core-service:
     # Trivy pulls the image from the GitLab registry and needs to log in.
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    # The registry is plain HTTP.
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
   script:
     - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
         "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
@@ -274,6 +281,9 @@ scan:auth-service:
     SERVICE_NAME: auth-service
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    # The registry is plain HTTP.
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
   needs: ["build:auth-service"]
 
 scan:core-service:
@@ -282,6 +292,9 @@ scan:core-service:
     SERVICE_NAME: core-service
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    # The registry is plain HTTP.
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
   needs: ["build:core-service"]
 
 # ---------------------------------------------------------------------------
