@@ -16,6 +16,10 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 
 - **S04-03** First pipeline passes on the runner: Branch pipeline green on the Kubernetes runner.
 
+### Fixed
+
+- **S04-04** Restore k8s manifests and wiki pages deleted by mistake: Manifests back in the repository; kustomize renders the staging overlay.
+
 ## 03 Code fixes and tests - in progress
 
 ### Fixed

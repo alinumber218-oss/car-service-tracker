@@ -120,6 +120,20 @@ GitLab: Retry the failed jobs
 
 **Result:** Branch pipeline green on the Kubernetes runner.
 
+### S04-04 Restore k8s manifests and wiki pages deleted by mistake
+
+*2026-12-10 · Fixed · milestone 04 Runner and pipeline*
+
+The merge of step 3 into main deleted k8s/base, k8s/overlays, k8s/kind-cluster.yaml and four wiki pages (Architecture, Decisions, Environment, Roadmap) that existed on the old main. They were restored from commit 7894a89, and the step 3a patch files were removed from the repository root.
+
+**Why:** 
+
+**Problems and fixes**
+
+- An earlier check (git status on k8s) printed nothing and was read as 'files present'; it also prints nothing when the files were deleted in a commit.
+
+**Result:** Manifests back in the repository; kustomize renders the staging overlay.
+
 ## 03 Code fixes and tests (in progress)
 
 ### S03-01 Async errors no longer crash the services

@@ -630,6 +630,24 @@
         "Build, scan and deploy are untested: they need the GitLab container registry, Docker-in-Docker and, for deploy, a cluster context."
       ],
       "result": "Branch pipeline green on the Kubernetes runner."
+    },
+    {
+      "id": "S04-04",
+      "date": "2026-12-10",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "bug",
+      "issue": null,
+      "done": true,
+      "title": "Restore k8s manifests and wiki pages deleted by mistake",
+      "summary": "The merge of step 3 into main deleted k8s/base, k8s/overlays, k8s/kind-cluster.yaml and four wiki pages (Architecture, Decisions, Environment, Roadmap) that existed on the old main. They were restored from commit 7894a89, and the step 3a patch files were removed from the repository root.",
+      "why": "",
+      "files": [],
+      "commands": [],
+      "problems": [
+        "An earlier check (git status on k8s) printed nothing and was read as 'files present'; it also prints nothing when the files were deleted in a commit."
+      ],
+      "result": "Manifests back in the repository; kustomize renders the staging overlay."
     }
   ]
 }
