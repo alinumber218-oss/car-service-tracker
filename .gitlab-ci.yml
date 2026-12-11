@@ -271,8 +271,15 @@ build:core-service:
     # The registry is plain HTTP.
     TRIVY_NON_SSL: "true"
     TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  # The two scans share one database folder on the node, so they run one at a time.
+  resource_group: trivy-db
   script:
-    - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
+    # Try to refresh the vulnerability database. If that is not possible, use
+    # the copy already in /trivy-cache (a folder on the node, see
+    # infra/gitlab-runner/values.yaml). Trivy itself is the image, never downloaded.
+    - timeout 120 trivy image --download-db-only || echo "Could not update the Trivy database, using the cached one"
+    - trivy image --skip-db-update --skip-java-db-update --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
         "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -286,6 +293,7 @@ scan:auth-service:
     # The registry is plain HTTP.
     TRIVY_NON_SSL: "true"
     TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
   needs: ["build:auth-service"]
 
 scan:core-service:
@@ -297,6 +305,7 @@ scan:core-service:
     # The registry is plain HTTP.
     TRIVY_NON_SSL: "true"
     TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
   needs: ["build:core-service"]
 
 # ---------------------------------------------------------------------------
