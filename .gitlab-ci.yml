@@ -227,6 +227,7 @@ sonarqube-scan:
     # see each service's Dockerfile). Empty is fine while Nexus allows
     # anonymous npm reads.
     - export NEXUS_NPM_TOKEN="${NEXUS_NPM_TOKEN:-}"
+    - docker pull "$NODE_IMAGE"
     - docker build
         --build-arg BASE_REGISTRY="$NEXUS_DOCKER_PROXY_HOST"
         --secret id=npm_token,env=NEXUS_NPM_TOKEN
