@@ -73,6 +73,28 @@ Images imported this way are lost if Docker Desktop's Kubernetes is reset.
 Any new image a job needs (gitleaks, trivy, docker, docker:dind, kubectl,
 sonar-scanner) may need the same treatment if its download fails.
 
+## Images come from Nexus
+
+Every image a pipeline job uses (job images, tools, the build's base image and the
+Docker-in-Docker daemon) is pulled through the Nexus Docker group with path-based
+routing: `ali-devops:8081/docker-group/<Docker Hub name>`, for example
+`ali-devops:8081/docker-group/library/node:24-alpine` or
+`ali-devops:8081/docker-group/aquasec/trivy:latest`. The address is the
+`NEXUS_DOCKER_HOST` variable in `.gitlab-ci.yml`.
+
+- The Kubernetes nodes need to trust the plain-HTTP registry and resolve
+  `ali-devops`: run `NEXUS_DOCKER_PORTS=8081 ./scripts/nexus/kind-nodes-registry.sh`
+  after Docker Desktop's cluster is created or reset, and check
+  `docker exec desktop-worker crictl pull ali-devops:8081/docker-group/library/alpine:3.20`.
+- The Docker-in-Docker daemon in build jobs is started with
+  `--insecure-registry` for `ali-devops:5050` (GitLab registry) and
+  `ali-devops:8081` (Nexus).
+- Your Mac's Docker Desktop also needs `ali-devops:8081` in `insecure-registries`.
+- Still not from Nexus: the runner helper image (`registry.gitlab.com`, imported by
+  hand) and the Trivy vulnerability database (`mirror.gcr.io`, kept in `/trivy-cache`
+  on each node). `scripts/ci/preload-images.sh` pulls from Docker Hub and is no longer
+  needed for job images.
+
 ## Checks
 
 - GitLab: Settings -> CI/CD -> Runners shows the runner with a green dot.
@@ -83,6 +105,3 @@ sonar-scanner) may need the same treatment if its download fails.
 
 - The plan asks for the chart to come from Nexus. It was installed from
   `https://charts.gitlab.io` because Nexus has no Helm repository yet (step 5).
-- Jobs still pull images from Docker Hub (`NEXUS_DOCKER_PROXY_HOST` is left at
-  its default). Pointing them at the Nexus proxy needs the nodes to trust a
-  plain-HTTP registry.

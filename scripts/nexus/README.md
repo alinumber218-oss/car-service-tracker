@@ -22,8 +22,8 @@ Use `--url` or `--user` to change the Nexus address or user.
    Check with `docker ps --format '{{.Names}}  {{.Ports}}'` on the VM.
 2. `python3 scripts/nexus/bootstrap.py setup --apply`
 3. `python3 scripts/nexus/bootstrap.py check`
-4. Add `"insecure-registries": ["ali-devops:8082", "ali-devops:8083"]` to Docker
-   Desktop's Docker Engine settings, restart, and `docker login ali-devops:8082`.
+4. Add `"insecure-registries": ["ali-devops:8081", "ali-devops:8083"]` to Docker
+   Desktop's Docker Engine settings, restart, and `docker login ali-devops:8081`.
 
 ## Step 2b: use it
 
@@ -31,7 +31,7 @@ Use `--url` or `--user` to change the Nexus address or user.
 1. `python3 scripts/nexus/bootstrap.py users` (preview), then add `--apply`.
    It asks for the two new passwords (12+ characters). Use a password manager.
 2. `python3 scripts/nexus/npm_token.py` and enter the `builder` password.
-3. `docker login ali-devops:8082` again, this time as `builder`.
+3. `docker login ali-devops:8081` again, this time as `builder`.
 
 **Try each ecosystem**
 - npm:
@@ -39,7 +39,7 @@ Use `--url` or `--user` to change the Nexus address or user.
   `npm install --dry-run`. Then look in Nexus: Browse, `npmjs-proxy`.
 - Docker builds:
   `./scripts/linux/k8s-build-images.sh`. If the build says `ali-devops` cannot be found, first run
-  `docker run --rm ali-devops:8082/library/alpine:3.20 nslookup ali-devops` and send me the output.
+  `docker run --rm ali-devops:8081/docker-group/library/alpine:3.20 nslookup ali-devops` and send me the output.
   The build currently needs `@car-tracker/shared-types` in Nexus; if it fails on that, it is expected
   and fixed in the next step.
 - Gradle: set the `systemProp.gradle.wrapper...` lines from `docs/NEXUS.md`, set

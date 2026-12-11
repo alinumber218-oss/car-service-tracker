@@ -648,6 +648,142 @@
         "An earlier check (git status on k8s) printed nothing and was read as 'files present'; it also prints nothing when the files were deleted in a commit."
       ],
       "result": "Manifests back in the repository; kustomize renders the staging overlay."
+    },
+    {
+      "id": "S04-05",
+      "date": "2026-12-08",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "feature",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "GitLab container registry enabled",
+      "summary": "The build jobs push images to the GitLab container registry, which was not running: the project reported no image prefix. GitLab runs as a Docker container on the VM, managed by /home/ali/devops-lab/docker-compose.yml (outside this repository). Added registry_external_url 'http://ali-devops:5050' to GITLAB_OMNIBUS_CONFIG and published port 5050, then recreated only the gitlab service. GitLab's data is on bind mounts (config, logs, data), so nothing was lost. The registry speaks plain HTTP.",
+      "why": "build and scan jobs need a place to push and pull the images they build.",
+      "files": [],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "docker compose up -d gitlab",
+          "note": "GitLab recreated, a few minutes offline"
+        },
+        {
+          "who": "you",
+          "cmd": "curl -si http://ali-devops:5050/v2/",
+          "note": "401 Unauthorized, the expected answer"
+        }
+      ],
+      "problems": [
+        "I first assumed a package install (gitlab.rb, gitlab-ctl); GitLab runs in Docker, so the setting belongs in the compose file. A backup of the compose file and a tarball of /etc/gitlab were taken before the change."
+      ],
+      "result": "The project reports the image prefix ali-devops:5050/mygroup/car-service."
+    },
+    {
+      "id": "S04-06",
+      "date": "2026-12-10",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "bug",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "Build jobs can push to the registry",
+      "summary": "The Docker-in-Docker daemon in the build job now accepts the plain-HTTP registry (--insecure-registry), has an explicit dockerd entrypoint so the argument does not replace it, and the job waits for the daemon before the first Docker command. A docker info line prints the daemon's insecure registries.",
+      "why": "docker login and docker push to ali-devops:5050 failed with 'server gave HTTP response to HTTPS client'.",
+      "files": [
+        ".gitlab-ci.yml"
+      ],
+      "commands": [],
+      "problems": [
+        "The first version of the fix never reached main: an older .gitlab-ci.yml was copied from Downloads. Adding command: alone then stopped the daemon from starting ('Cannot connect to the Docker daemon'); naming the entrypoint explicitly fixed it."
+      ],
+      "result": "Login Succeeded in the build job."
+    },
+    {
+      "id": "S04-07",
+      "date": "2026-12-11",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "bug",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "Trivy scans pass: database cache and dependency fixes",
+      "summary": "The scan jobs keep the vulnerability database in /trivy-cache, a folder on the node mounted into the job pod, try to refresh it for up to 15 minutes and fall back to the stored copy; the two scans run one at a time (resource_group). The scans found 24 HIGH/CRITICAL findings: npm update raised express to 4.22.3 (body-parser 1.20.9, proxy-addr 2.0.8), and the remaining 22 findings were the tar library bundled inside the npm copy that ships in the Node base image, so npm and npx are now removed from the production stage of both Dockerfiles (the images only run node).",
+      "why": "scan:* failed on real findings and, before that, on the database download.",
+      "files": [
+        ".gitlab-ci.yml",
+        "infra/gitlab-runner/values.yaml",
+        "package-lock.json",
+        "services/auth-service/Dockerfile",
+        "services/core-service/Dockerfile"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "npm update --maxsockets 3",
+          "note": "express 4.22.3"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh",
+          "note": "auth-service 26/26, core-service 56/56"
+        }
+      ],
+      "problems": [
+        "My first 120 second limit cut the 147 MiB database download at 70 percent and, with no database stored yet, the fallback had nothing to use; the limit is now 900 seconds.",
+        "Nexus answered 429 Too many authentication attempts to npm, which stalled the first npm update; it cleared after waiting."
+      ],
+      "result": "scan:auth-service and scan:core-service pass."
+    },
+    {
+      "id": "S04-08",
+      "date": "2026-12-11",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "chore",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "All pipeline images come from Nexus",
+      "summary": "Job and tool images, the build's base image and the Docker-in-Docker daemon now use ali-devops:8081/docker-group/<image> (path-based routing in Nexus) instead of Docker Hub, which the cluster DNS and the Mac could not reach. The old ali-devops:8082 address stopped answering and was replaced in the Dockerfiles, docker-compose.yml, scripts/test.sh and the k8s-build-images scripts. The Dockerfiles no longer start with a syntax= line, which pulled a BuildKit image from Docker Hub on every build. The nodes were set up for plain-HTTP pulls with scripts/nexus/kind-nodes-registry.sh (NEXUS_DOCKER_PORTS=8081).",
+      "why": "build jobs failed resolving registry-1.docker.io through the cluster DNS.",
+      "files": [
+        ".gitlab-ci.yml",
+        "services/auth-service/Dockerfile",
+        "services/core-service/Dockerfile",
+        "docker-compose.yml",
+        "scripts/test.sh"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "NEXUS_DOCKER_PORTS=8081 ./scripts/nexus/kind-nodes-registry.sh",
+          "note": "nodes trust the HTTP registry"
+        }
+      ],
+      "problems": [
+        "I first wrote the patch for port 8082; path-based routing had been enabled and 8082 no longer answered, which the probe requests showed (000 on 8082, 200 on 8081).",
+        "The runner helper image still comes from registry.gitlab.com (imported by hand) and the Trivy database from mirror.gcr.io; neither goes through Nexus."
+      ],
+      "result": "build:* and scan:* pass with every image pulled from Nexus."
+    },
+    {
+      "id": "S04-09",
+      "date": "2026-12-11",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "bug",
+      "issue": "Repair the pipeline",
+      "done": false,
+      "title": "Deploy jobs wait for a cluster context",
+      "summary": "deploy-staging and deploy-production only exist when STAGING_KUBE_CONTEXT or PRODUCTION_KUBE_CONTEXT is set. Without a context the job ran kubectl config use-context with an empty argument and failed. Step 5 replaces these jobs with Helm.",
+      "why": "main should stay green until a cluster context exists.",
+      "files": [
+        ".gitlab-ci.yml"
+      ],
+      "commands": [],
+      "problems": [
+        "The guard was in a file I delivered earlier but not in the one that reached main, because of the same stale download."
+      ],
+      "result": "main pipeline has no failing job."
     }
   ]
 }

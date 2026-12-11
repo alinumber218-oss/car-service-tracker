@@ -29,7 +29,7 @@ Existing repositories we did not create: maven-central, maven-public, maven-rele
 ## Rules
 - Builds and the cluster download only through the group repositories (`npm-group`, `maven-android`, `docker-group`).
 - Our own images and charts go to `docker-hosted` (port 8083) and `helm-hosted`.
-- Docker pulls use port 8082, pushes use port 8083. Both are plain HTTP, so Docker Desktop needs them in its insecure-registries list.
+- Docker pulls go through port 8081 with path-based routing (`ali-devops:8081/docker-group/<image>`); pushes use port 8083. Both are plain HTTP, so Docker Desktop needs them in its insecure-registries list.
 - Anonymous pulls are off until Anonymous Access is enabled in Nexus. That is a decision, listed on the Decisions page.
 
 ## Limits to watch

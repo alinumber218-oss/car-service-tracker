@@ -327,7 +327,7 @@ deploy-staging:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n staging
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n staging
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$STAGING_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
 
 deploy-production:
   stage: deploy-production
@@ -341,5 +341,5 @@ deploy-production:
     - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n production
     - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n production
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$PRODUCTION_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
       when: manual

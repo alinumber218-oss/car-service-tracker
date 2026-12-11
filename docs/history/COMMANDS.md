@@ -255,3 +255,39 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   GitLab: Retry the failed jobs
   ```
+
+## S04-05 GitLab container registry enabled
+
+- (you) GitLab recreated, a few minutes offline
+
+  ```
+  docker compose up -d gitlab
+  ```
+
+- (you) 401 Unauthorized, the expected answer
+
+  ```
+  curl -si http://ali-devops:5050/v2/
+  ```
+
+## S04-07 Trivy scans pass: database cache and dependency fixes
+
+- (you) express 4.22.3
+
+  ```
+  npm update --maxsockets 3
+  ```
+
+- (you) auth-service 26/26, core-service 56/56
+
+  ```
+  ./scripts/test.sh
+  ```
+
+## S04-08 All pipeline images come from Nexus
+
+- (you) nodes trust the HTTP registry
+
+  ```
+  NEXUS_DOCKER_PORTS=8081 ./scripts/nexus/kind-nodes-registry.sh
+  ```

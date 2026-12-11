@@ -1,7 +1,7 @@
 # Using our Nexus for downloads
 
 Nexus 3.99 Community Edition runs in Docker on the VM `ali-devops`:
-web page and repositories on port **8081**, Docker pulls on **8082**, Docker
+web page and repositories on port **8081**, Docker pulls on **8081** (path-based routing, `ali-devops:8081/docker-group/<image>`), Docker
 pushes on **8083**. All three are plain HTTP, so use this only inside our own
 network. The repository list is in the project wiki (page "Nexus") and in
 `scripts/nexus/repos.json`.
@@ -15,7 +15,7 @@ internet on the first request and keeps a copy.
 | npm | `http://ali-devops:8081/repository/npm-group/` | all four `.npmrc` files |
 | Maven / Gradle | `http://ali-devops:8081/repository/maven-android/` | `mobile/android` |
 | Gradle itself | `http://ali-devops:8081/repository/raw-gradle-dist-proxy/` | `gradle-wrapper.properties` |
-| Docker pulls | `ali-devops:8082/library/<image>` | Dockerfiles, `docker-compose.yml` |
+| Docker pulls | `ali-devops:8081/docker-group/library/<image>` | Dockerfiles, `docker-compose.yml` |
 | Docker pushes | `ali-devops:8083/<name>` | later steps (CI, Helm) |
 
 ## Accounts
@@ -66,9 +66,9 @@ workspaces sharing one lockfile and `libs/shared-types`):
 `./scripts/linux/k8s-build-images.sh`. Building inside `services/<name>` fails
 with `"/tsconfig.json": not found`-style errors. Images use Node 24 LTS.
 
-Dockerfiles default to `BASE_REGISTRY=ali-devops:8082/library`. Needs
-`ali-devops:8082` in Docker's insecure-registries list and
-`docker login ali-devops:8082` (user `builder`). To bypass Nexus once:
+Dockerfiles default to `BASE_REGISTRY=ali-devops:8081/docker-group/library`. Needs
+`ali-devops:8081` in Docker's insecure-registries list and
+`docker login ali-devops:8081` (user `builder`). To bypass Nexus once:
 `NEXUS_DOCKER_PROXY=docker.io/library ./scripts/linux/k8s-build-images.sh`.
 
 The `minio/minio` image in `docker-compose.yml` and `k8s/base/minio` has been

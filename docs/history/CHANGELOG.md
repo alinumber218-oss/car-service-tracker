@@ -7,10 +7,12 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 ### Changed
 
 - **S04-01** Pipeline rewritten and validated by GitLab: Pipeline file valid; the work item stays open until a pipeline passes on a runner.
+- **S04-08** All pipeline images come from Nexus: build:* and scan:* pass with every image pulled from Nexus.
 
 ### Added
 
 - **S04-02** Kubernetes GitLab runner installed with Helm: Runner online; jobs are picked up and run.
+- **S04-05** GitLab container registry enabled: The project reports the image prefix ali-devops:5050/mygroup/car-service.
 
 ### Tests
 
@@ -19,6 +21,9 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 ### Fixed
 
 - **S04-04** Restore k8s manifests and wiki pages deleted by mistake: Manifests back in the repository; kustomize renders the staging overlay.
+- **S04-06** Build jobs can push to the registry: Login Succeeded in the build job.
+- **S04-07** Trivy scans pass: database cache and dependency fixes: scan:auth-service and scan:core-service pass.
+- **S04-09** Deploy jobs wait for a cluster context: main pipeline has no failing job.
 
 ## 03 Code fixes and tests - in progress
 
