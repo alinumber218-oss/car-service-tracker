@@ -45,7 +45,9 @@ COPY services/auth-service/package.json services/auth-service/
 RUN --mount=type=secret,id=npm_token,target=/run/secrets/npm_token \
     export NEXUS_NPM_TOKEN="$(cat /run/secrets/npm_token 2>/dev/null || true)" && \
     npm ci --omit=dev --workspace=auth-service --workspace=@car-tracker/shared-types && \
-    npm cache clean --force
+    npm cache clean --force && \
+    # npm is only needed to install; the image runs plain node
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=builder /app/libs/shared-types/dist libs/shared-types/dist
 COPY --from=builder /app/services/auth-service/dist services/auth-service/dist
