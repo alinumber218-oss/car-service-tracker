@@ -14,7 +14,7 @@ set -e
 
 cd "$(dirname "$0")/../.."
 
-BASE_REGISTRY="${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}"
+BASE_REGISTRY="${NEXUS_DOCKER_PROXY:-ali-devops:8081/docker-group/library}"
 NPM_TOKEN_FILE="${NEXUS_NPM_TOKEN_FILE:-./secrets/nexus_npm_token.txt}"
 [ -f "$NPM_TOKEN_FILE" ] || touch "$NPM_TOKEN_FILE"
 

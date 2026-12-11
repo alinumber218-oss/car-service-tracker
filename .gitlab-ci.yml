@@ -15,19 +15,20 @@ variables:
   # Override NEXUS_DOCKER_PROXY_HOST in Project/Group > Settings > CI/CD >
   # Variables once Nexus is set up (see docs/NEXUS.md). Left as the public
   # registry by default so the pipeline works before Nexus is configured.
-  NEXUS_DOCKER_PROXY_HOST: "docker.io/library"
+  NEXUS_DOCKER_HOST: "ali-devops:8081/docker-group"
+  NEXUS_DOCKER_PROXY_HOST: "${NEXUS_DOCKER_HOST}/library"
   NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine"
   PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine"
   POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine"
-  DOCKER_IMAGE: "docker:24"
-  DIND_IMAGE: "docker:24-dind"
+  DOCKER_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24"
+  DIND_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24-dind"
   # Third-party tool images. They are variables so that pinning a version or a
   # digest (image@sha256:...) is a one-line change here. Print the digests with
   # scripts/ci/print-digests.sh, then paste them in.
-  SONAR_IMAGE: "sonarsource/sonar-scanner-cli:latest"
-  GITLEAKS_IMAGE: "zricethezav/gitleaks:latest"
-  TRIVY_IMAGE: "aquasec/trivy:latest"
-  KUBECTL_IMAGE: "bitnami/kubectl:latest"
+  SONAR_IMAGE: "${NEXUS_DOCKER_HOST}/sonarsource/sonar-scanner-cli:latest"
+  GITLEAKS_IMAGE: "${NEXUS_DOCKER_HOST}/zricethezav/gitleaks:latest"
+  TRIVY_IMAGE: "${NEXUS_DOCKER_HOST}/aquasec/trivy:latest"
+  KUBECTL_IMAGE: "${NEXUS_DOCKER_HOST}/bitnami/kubectl:latest"
   # Where the test database is reachable. The Kubernetes executor runs services
   # in the same pod, so "localhost". With the Docker executor use "postgres".
   TEST_DB_HOST: "localhost"
@@ -211,7 +212,7 @@ sonarqube-scan:
     # HTTP, which Docker refuses unless the daemon is told it is insecure.
     - name: $DIND_IMAGE
       entrypoint: ["dockerd-entrypoint.sh"]
-      command: ["--insecure-registry=ali-devops:5050"]
+      command: ["--insecure-registry=ali-devops:5050", "--insecure-registry=ali-devops:8081"]
   variables:
     DOCKER_BUILDKIT: "1"
     # Kubernetes executor: dind listens on localhost, without TLS. With the

@@ -25,7 +25,7 @@ cleanup() { [ -n "$CONTAINER" ] && docker rm -f "$CONTAINER" >/dev/null 2>&1 || 
 trap cleanup EXIT
 
 if [ -z "${TEST_DATABASE_URL:-}" ]; then
-  IMAGE="${NEXUS_DOCKER_PROXY:-ali-devops:8082/library}/postgres:16-alpine"
+  IMAGE="${NEXUS_DOCKER_PROXY:-ali-devops:8081/docker-group/library}/postgres:16-alpine"
   CONTAINER="car-tracker-test-pg-$$"
   echo "Starting disposable PostgreSQL ($IMAGE)..."
   docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=test -p 127.0.0.1::5432 "$IMAGE" >/dev/null

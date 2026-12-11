@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Build from the REPOSITORY ROOT (the services are npm workspaces that share
 # one package-lock.json and the libs/shared-types package):
 #
@@ -7,9 +6,9 @@
 #
 # or just run scripts/build-images.sh. See docs/NEXUS.md.
 #
-# Base images come through the Nexus Docker group (port 8082). To use Docker
+# Base images come through the Nexus Docker group (port 8081, path-based). To use Docker
 # Hub directly: --build-arg BASE_REGISTRY=docker.io/library
-ARG BASE_REGISTRY=ali-devops:8082/library
+ARG BASE_REGISTRY=ali-devops:8081/docker-group/library
 ARG NODE_VERSION=24
 
 # ---- Build stage ----
