@@ -1,0 +1,10 @@
+{{ include "car-service.fullname" . }} {{ .Values.image.tag }} is installed in namespace {{ .Release.Namespace }}.
+
+Check it:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "car-service.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+{{- if .Values.route.enabled }}
+  kubectl -n {{ .Release.Namespace }} get httproute {{ include "car-service.fullname" . }}
+{{- end }}
+
+The Secret "{{ include "car-service.secretName" . }}" must exist (docs/HELM.md).

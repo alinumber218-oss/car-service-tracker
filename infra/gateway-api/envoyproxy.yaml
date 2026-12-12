@@ -1,0 +1,23 @@
+# How Envoy Gateway runs the proxies it creates for every Gateway.
+# Check the field names against the installed CRD before applying:
+#   kubectl explain envoyproxy.spec.provider.kubernetes.envoyDeployment.container
+#   kubectl explain envoyproxy.spec.provider.kubernetes.envoyService
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: car-tracker-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        # Docker Desktop's cluster has no load balancer, so keep the Service inside the
+        # cluster and reach it with kubectl port-forward (docs/GATEWAY.md).
+        type: ClusterIP
+      envoyDeployment:
+        replicas: 1
+        container:
+          # The proxy image is pulled through Nexus. Envoy Gateway adds the tag itself,
+          # so the proxy version always matches the controller.
+          imageRepository: ali-devops:8081/docker-group/envoyproxy/envoy

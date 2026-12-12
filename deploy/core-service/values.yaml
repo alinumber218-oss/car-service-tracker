@@ -1,0 +1,21 @@
+# core-service: settings shared by every environment
+nameOverride: core-service
+fullnameOverride: core-service
+
+image:
+  repository: ali-devops:5050/mygroup/car-service/core-service
+
+service:
+  port: 4002
+
+config:
+  NODE_ENV: production
+  SERVICE_LOG_EVENTS_EXCHANGE: service-log-events
+
+route:
+  enabled: true
+  parentRefs:
+    - name: car-tracker-gateway
+  paths:
+    - /vehicles
+    - /service-logs

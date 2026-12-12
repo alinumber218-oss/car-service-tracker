@@ -1,0 +1,87 @@
+# Defaults for one Car Service Tracker microservice. Per-service and per-environment
+# values live in deploy/<service>/values.yaml and values-<environment>.yaml.
+
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 2
+
+image:
+  repository: ""        # set per service, for example ali-devops:5050/mygroup/car-service/auth-service
+  tag: ""               # required: pass --set image.tag=<commit sha>
+  pullPolicy: IfNotPresent
+
+# Pull secret for the GitLab registry, created once per namespace (see docs/HELM.md)
+imagePullSecrets: []
+
+service:
+  port: 4001            # the container listens on it and the Service exposes it
+
+# Plain settings, put into a ConfigMap and passed as environment variables.
+# PORT is added automatically from service.port.
+config: {}
+
+# Passwords and keys. They are never in Git: the chart only reads an existing Secret
+# (environment variables such as DATABASE_URL, JWT_ACCESS_SECRET). Until Vault delivers
+# it, create it by hand (docs/HELM.md). Default name: <fullname>-secrets
+secret:
+  name: ""
+
+migrate:
+  enabled: true
+  command: ["node", "dist/db/migrate.js"]
+
+probes:
+  path: /health
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  liveness:
+    initialDelaySeconds: 15
+    periodSeconds: 20
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Needs metrics-server in the cluster; Docker Desktop does not ship it.
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 75
+
+# Gateway API route. parentRefs point at the environment's Gateway (step 5b).
+route:
+  enabled: false
+  parentRefs: []        # for example: [{ name: car-tracker-gateway }]
+  hostnames: []
+  paths: []             # path prefixes sent to this service
+
+serviceAccount:
+  automount: false      # the services do not call the Kubernetes API
+
+podAnnotations: {}
+podLabels: {}
+
+# The image runs as the "node" user (uid 1000); Kubernetes cannot check a user name.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,21 @@
+# auth-service: settings shared by every environment
+nameOverride: auth-service
+fullnameOverride: auth-service
+
+image:
+  repository: ali-devops:5050/mygroup/car-service/auth-service
+
+service:
+  port: 4001
+
+config:
+  NODE_ENV: production
+  JWT_ACCESS_EXPIRES_IN: 15m
+  JWT_REFRESH_EXPIRES_IN: 30d
+
+route:
+  enabled: true
+  parentRefs:
+    - name: car-tracker-gateway
+  paths:
+    - /auth

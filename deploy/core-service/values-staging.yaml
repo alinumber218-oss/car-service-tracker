@@ -1,0 +1,11 @@
+# core-service in namespace car-tracker-staging
+replicaCount: 2
+
+config:
+  CORS_ORIGIN: "https://staging.car-tracker.local"
+  # RabbitMQ is an infrastructure Service in the same namespace (step 5c). The user
+  # name and password are not here: they come from the Secret as RABBITMQ_URL.
+
+route:
+  hostnames:
+    - staging.car-tracker.local

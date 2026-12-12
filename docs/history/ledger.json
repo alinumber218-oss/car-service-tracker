@@ -825,6 +825,36 @@
         "Pinning broke the build job at first: the pre-pull by digest no longer creates the plain tag the Dockerfile uses, and the build's own registry client cannot reach the plain-HTTP Nexus without a local copy. A docker tag after the pre-pull restores it, so CI builds now start from the pinned Node image."
       ],
       "result": "All job and tool images are pinned; main pipeline stays green."
+    },
+    {
+      "id": "S05-01",
+      "date": "2026-12-11",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "feature",
+      "issue": "Create Helm charts and publish them to Nexus",
+      "done": false,
+      "title": "Helm chart for the services, per environment",
+      "summary": "One reusable chart, charts/car-service, installed once per service and environment (auth-service, core-service; staging and production in separate namespaces), with values in deploy/<service>/. It renders a Deployment, Service, ConfigMap, ServiceAccount, a pre-install/pre-upgrade migration hook and a Gateway API HTTPRoute; secrets are read from an existing Secret, never held in the chart. RABBITMQ_URL moved from the ConfigMap into the Secret, CORS_ORIGIN is the environment hostname, and containers run as uid 1000 with a read-only root filesystem.",
+      "why": "Replace the Kustomize files with per-environment Helm releases, ready for Gateway API and Vault.",
+      "files": [
+        "charts/car-service/Chart.yaml",
+        "deploy/auth-service/values.yaml",
+        "deploy/core-service/values.yaml",
+        "docs/HELM.md",
+        "scripts/helm/check.sh"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/helm/check.sh",
+          "note": "4 of 4 lint and render, 6 objects each"
+        }
+      ],
+      "problems": [
+        "Written without Helm in my sandbox; verified only by your helm lint and helm template."
+      ],
+      "result": "Chart renders for every service and environment; nothing is installed in the cluster yet."
     }
   ]
 }

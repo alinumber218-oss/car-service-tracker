@@ -1,0 +1,9 @@
+# core-service in namespace car-tracker-production
+replicaCount: 3
+
+config:
+  CORS_ORIGIN: "https://car-tracker.local"
+
+route:
+  hostnames:
+    - car-tracker.local

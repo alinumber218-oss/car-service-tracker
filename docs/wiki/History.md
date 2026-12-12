@@ -2,6 +2,38 @@
 
 What changed, why, and which commands were run. The full text is in `docs/history/` in the repository.
 
+## 05 Helm and Vault (in progress)
+
+### S05-01 Helm chart for the services, per environment
+
+*2026-12-11 · Added · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+One reusable chart, charts/car-service, installed once per service and environment (auth-service, core-service; staging and production in separate namespaces), with values in deploy/<service>/. It renders a Deployment, Service, ConfigMap, ServiceAccount, a pre-install/pre-upgrade migration hook and a Gateway API HTTPRoute; secrets are read from an existing Secret, never held in the chart. RABBITMQ_URL moved from the ConfigMap into the Secret, CORS_ORIGIN is the environment hostname, and containers run as uid 1000 with a read-only root filesystem.
+
+**Why:** Replace the Kustomize files with per-environment Helm releases, ready for Gateway API and Vault.
+
+**Files**
+
+- `charts/car-service/Chart.yaml`
+- `deploy/auth-service/values.yaml`
+- `deploy/core-service/values.yaml`
+- `docs/HELM.md`
+- `scripts/helm/check.sh`
+
+**Commands**
+
+you ran: 4 of 4 lint and render, 6 objects each
+
+```
+./scripts/helm/check.sh
+```
+
+**Problems and fixes**
+
+- Written without Helm in my sandbox; verified only by your helm lint and helm template.
+
+**Result:** Chart renders for every service and environment; nothing is installed in the cluster yet.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

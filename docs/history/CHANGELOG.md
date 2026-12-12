@@ -2,6 +2,12 @@
 
 Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
 
+## 05 Helm and Vault - in progress
+
+### Added
+
+- **S05-01** Helm chart for the services, per environment: Chart renders for every service and environment; nothing is installed in the cluster yet.
+
 ## 04 Runner and pipeline - v0.4.0
 
 ### Changed

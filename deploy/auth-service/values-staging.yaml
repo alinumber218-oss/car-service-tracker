@@ -1,0 +1,9 @@
+# auth-service in namespace car-tracker-staging
+replicaCount: 2
+
+config:
+  CORS_ORIGIN: "https://staging.car-tracker.local"
+
+route:
+  hostnames:
+    - staging.car-tracker.local

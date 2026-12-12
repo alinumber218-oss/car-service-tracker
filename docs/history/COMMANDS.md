@@ -305,3 +305,11 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   python3 scripts/ci/pin-digests.py --apply
   ```
+
+## S05-01 Helm chart for the services, per environment
+
+- (you) 4 of 4 lint and render, 6 objects each
+
+  ```
+  ./scripts/helm/check.sh
+  ```
