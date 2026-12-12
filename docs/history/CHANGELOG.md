@@ -2,12 +2,13 @@
 
 Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
 
-## 04 Runner and pipeline - in progress
+## 04 Runner and pipeline - v0.4.0
 
 ### Changed
 
 - **S04-01** Pipeline rewritten and validated by GitLab: Pipeline file valid; the work item stays open until a pipeline passes on a runner.
 - **S04-08** All pipeline images come from Nexus: build:* and scan:* pass with every image pulled from Nexus.
+- **S04-10** Tool images pinned by digest: All job and tool images are pinned; main pipeline stays green.
 
 ### Added
 

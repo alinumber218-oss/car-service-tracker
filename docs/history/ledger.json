@@ -16,6 +16,14 @@
       "prerelease": false,
       "title": "Nexus",
       "note": "The Nexus work was delivered as zip files and is first committed together with step 3a, so this tag and the step 3a work land on the same commit."
+    },
+    {
+      "tag": "v0.4.0",
+      "milestone": "04 Runner and pipeline",
+      "ref": "main",
+      "prerelease": false,
+      "title": "Runner and pipeline",
+      "note": "The Kubernetes runner runs the pipeline on main (lint, test, build, scan) with every image pulled through Nexus and pinned by digest. Deploy jobs wait for a cluster context (step 5). v0.3.0 is still waiting for the mobile work item."
     }
   ],
   "entries": [
@@ -526,7 +534,7 @@
       "milestone": "04 Runner and pipeline",
       "type": "chore",
       "issue": "Repair the pipeline",
-      "done": false,
+      "done": true,
       "title": "Pipeline rewritten and validated by GitLab",
       "summary": "Rewrote .gitlab-ci.yml: Docker builds use the repository root, both images are built on every commit to main, needs are optional where jobs can be skipped, tests run against a throwaway PostgreSQL, tool images have entrypoint overrides and are set through variables, install stage replaced by an npm cache. Added check:node-version and check:history jobs and scripts/ci/check-node-version.sh and print-digests.sh. GitLab's CI lint accepts the file; it has not run on a runner yet.",
       "why": "",
@@ -614,7 +622,7 @@
       "milestone": "04 Runner and pipeline",
       "type": "test",
       "issue": "Repair the pipeline",
-      "done": false,
+      "done": true,
       "title": "First pipeline passes on the runner",
       "summary": "Every job on step3a-fixes-tests succeeded: lint, test (auth-service and core-service against a throwaway PostgreSQL, so the integration tests run), check:node-version, check:history and secret-detection. Build, scan and deploy only run on main and have not run yet. Digest pinning of the tool images is still open.",
       "why": "",
@@ -655,8 +663,8 @@
       "step": "04",
       "milestone": "04 Runner and pipeline",
       "type": "feature",
-      "issue": "Repair the pipeline",
-      "done": false,
+      "issue": "Enable the GitLab container registry",
+      "done": true,
       "title": "GitLab container registry enabled",
       "summary": "The build jobs push images to the GitLab container registry, which was not running: the project reported no image prefix. GitLab runs as a Docker container on the VM, managed by /home/ali/devops-lab/docker-compose.yml (outside this repository). Added registry_external_url 'http://ali-devops:5050' to GITLAB_OMNIBUS_CONFIG and published port 5050, then recreated only the gitlab service. GitLab's data is on bind mounts (config, logs, data), so nothing was lost. The registry speaks plain HTTP.",
       "why": "build and scan jobs need a place to push and pull the images they build.",
@@ -684,8 +692,8 @@
       "step": "04",
       "milestone": "04 Runner and pipeline",
       "type": "bug",
-      "issue": "Repair the pipeline",
-      "done": false,
+      "issue": "Make build jobs log in and push to the registry",
+      "done": true,
       "title": "Build jobs can push to the registry",
       "summary": "The Docker-in-Docker daemon in the build job now accepts the plain-HTTP registry (--insecure-registry), has an explicit dockerd entrypoint so the argument does not replace it, and the job waits for the daemon before the first Docker command. A docker info line prints the daemon's insecure registries.",
       "why": "docker login and docker push to ali-devops:5050 failed with 'server gave HTTP response to HTTPS client'.",
@@ -704,8 +712,8 @@
       "step": "04",
       "milestone": "04 Runner and pipeline",
       "type": "bug",
-      "issue": "Repair the pipeline",
-      "done": false,
+      "issue": "Make the security scans pass",
+      "done": true,
       "title": "Trivy scans pass: database cache and dependency fixes",
       "summary": "The scan jobs keep the vulnerability database in /trivy-cache, a folder on the node mounted into the job pod, try to refresh it for up to 15 minutes and fall back to the stored copy; the two scans run one at a time (resource_group). The scans found 24 HIGH/CRITICAL findings: npm update raised express to 4.22.3 (body-parser 1.20.9, proxy-addr 2.0.8), and the remaining 22 findings were the tar library bundled inside the npm copy that ships in the Node base image, so npm and npx are now removed from the production stage of both Dockerfiles (the images only run node).",
       "why": "scan:* failed on real findings and, before that, on the database download.",
@@ -740,8 +748,8 @@
       "step": "04",
       "milestone": "04 Runner and pipeline",
       "type": "chore",
-      "issue": "Repair the pipeline",
-      "done": false,
+      "issue": "Pull all pipeline images through Nexus",
+      "done": true,
       "title": "All pipeline images come from Nexus",
       "summary": "Job and tool images, the build's base image and the Docker-in-Docker daemon now use ali-devops:8081/docker-group/<image> (path-based routing in Nexus) instead of Docker Hub, which the cluster DNS and the Mac could not reach. The old ali-devops:8082 address stopped answering and was replaced in the Dockerfiles, docker-compose.yml, scripts/test.sh and the k8s-build-images scripts. The Dockerfiles no longer start with a syntax= line, which pulled a BuildKit image from Docker Hub on every build. The nodes were set up for plain-HTTP pulls with scripts/nexus/kind-nodes-registry.sh (NEXUS_DOCKER_PORTS=8081).",
       "why": "build jobs failed resolving registry-1.docker.io through the cluster DNS.",
@@ -771,8 +779,8 @@
       "step": "04",
       "milestone": "04 Runner and pipeline",
       "type": "bug",
-      "issue": "Repair the pipeline",
-      "done": false,
+      "issue": "Keep deploy jobs green until a cluster exists",
+      "done": true,
       "title": "Deploy jobs wait for a cluster context",
       "summary": "deploy-staging and deploy-production only exist when STAGING_KUBE_CONTEXT or PRODUCTION_KUBE_CONTEXT is set. Without a context the job ran kubectl config use-context with an empty argument and failed. Step 5 replaces these jobs with Helm.",
       "why": "main should stay green until a cluster context exists.",
@@ -784,6 +792,39 @@
         "The guard was in a file I delivered earlier but not in the one that reached main, because of the same stale download."
       ],
       "result": "main pipeline has no failing job."
+    },
+    {
+      "id": "S04-10",
+      "date": "2026-12-11",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "chore",
+      "issue": "Repair the pipeline",
+      "done": true,
+      "title": "Tool images pinned by digest",
+      "summary": "scripts/ci/pin-digests.py reads the digest Nexus serves for each image variable in .gitlab-ci.yml (job images and tools) and rewrites the variable as image:tag@sha256:...; it writes nothing unless every lookup works, and running it again moves the pins to the current images. It replaces scripts/ci/print-digests.sh, which asked Docker Hub, unreachable from here. The build's base image in the Dockerfiles (BASE_REGISTRY) is not pinned.",
+      "why": "A moved tag should not change what the pipeline runs.",
+      "files": [
+        "scripts/ci/pin-digests.py",
+        ".gitlab-ci.yml"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "python3 scripts/ci/pin-digests.py",
+          "note": "dry run lists each digest"
+        },
+        {
+          "who": "you",
+          "cmd": "python3 scripts/ci/pin-digests.py --apply",
+          "note": "9 pins written"
+        }
+      ],
+      "problems": [
+        "print-digests.sh used docker buildx imagetools against Docker Hub, which neither the Mac nor the cluster can reach; the new script asks Nexus over HTTP instead.",
+        "Pinning broke the build job at first: the pre-pull by digest no longer creates the plain tag the Dockerfile uses, and the build's own registry client cannot reach the plain-HTTP Nexus without a local copy. A docker tag after the pre-pull restores it, so CI builds now start from the pinned Node image."
+      ],
+      "result": "All job and tool images are pinned; main pipeline stays green."
     }
   ]
 }

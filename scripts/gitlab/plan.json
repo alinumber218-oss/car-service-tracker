@@ -292,6 +292,19 @@
       ]
     },
     {
+      "milestone": "04 Runner and pipeline",
+      "title": "Enable the GitLab container registry",
+      "labels": [
+        "type::chore",
+        "area::infra"
+      ],
+      "tasks": [
+        "Add registry_external_url to GitLab's compose file",
+        "Publish port 5050 and recreate only GitLab",
+        "Check the project's image prefix in the API"
+      ]
+    },
+    {
       "milestone": "05 Helm and Vault",
       "title": "Create Helm charts and publish them to Nexus",
       "labels": [
@@ -302,6 +315,19 @@
         "Chart per service",
         "Replace Kustomize overlays",
         "Choose an ingress or Gateway API controller"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Make build jobs log in and push to the registry",
+      "labels": [
+        "type::bug",
+        "area::infra"
+      ],
+      "tasks": [
+        "Let Docker-in-Docker trust the plain-HTTP registry",
+        "Name the dockerd entrypoint explicitly",
+        "Wait for the daemon before the first Docker command"
       ]
     },
     {
@@ -329,6 +355,19 @@
         "Changelogs for all databases",
         "PostgreSQL driver from Nexus",
         "Run as a Helm job"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Make the security scans pass",
+      "labels": [
+        "type::bug",
+        "area::security"
+      ],
+      "tasks": [
+        "Keep the Trivy database on the node and fall back to it",
+        "Update Express to the fixed body-parser and proxy-addr",
+        "Remove npm from the production images"
       ]
     },
     {
@@ -367,6 +406,19 @@
       "tasks": [
         "Protect the stored refresh token",
         "Fall back to password"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Pull all pipeline images through Nexus",
+      "labels": [
+        "type::chore",
+        "area::infra"
+      ],
+      "tasks": [
+        "Use ali-devops:8081/docker-group for every image",
+        "Set up the cluster nodes for the plain-HTTP registry",
+        "Replace the old 8082 address everywhere"
       ]
     },
     {
@@ -418,6 +470,17 @@
         "Target API 36 or higher",
         "Release signing",
         "Configurable API address"
+      ]
+    },
+    {
+      "milestone": "04 Runner and pipeline",
+      "title": "Keep deploy jobs green until a cluster exists",
+      "labels": [
+        "type::bug",
+        "area::infra"
+      ],
+      "tasks": [
+        "Create the deploy jobs only when a cluster context is set"
       ]
     },
     {

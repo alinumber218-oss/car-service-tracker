@@ -291,3 +291,17 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   NEXUS_DOCKER_PORTS=8081 ./scripts/nexus/kind-nodes-registry.sh
   ```
+
+## S04-10 Tool images pinned by digest
+
+- (you) dry run lists each digest
+
+  ```
+  python3 scripts/ci/pin-digests.py
+  ```
+
+- (you) 9 pins written
+
+  ```
+  python3 scripts/ci/pin-digests.py --apply
+  ```
