@@ -1,0 +1,4 @@
+# infrastructure in namespace car-tracker-staging
+postgres:
+  storage:
+    size: 2Gi

@@ -1,0 +1,11 @@
+# infrastructure in namespace car-tracker-production
+postgres:
+  storage:
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 1Gi

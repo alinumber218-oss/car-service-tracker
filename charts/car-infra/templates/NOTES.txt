@@ -1,0 +1,7 @@
+PostgreSQL and RabbitMQ are installed in namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} get pods,pvc
+  kubectl -n {{ .Release.Namespace }} logs statefulset/postgres | tail
+
+The databases and roles are created only the first time PostgreSQL starts with an empty
+data directory. Changing the list later does not change an existing database.

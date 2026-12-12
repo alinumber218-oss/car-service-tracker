@@ -34,6 +34,77 @@ you ran: 4 of 4 lint and render, 6 objects each
 
 **Result:** Chart renders for every service and environment; nothing is installed in the cluster yet.
 
+### S05-02 Gateway API with Envoy Gateway
+
+*2026-12-12 · Added · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+Envoy Gateway v1.10.1 (chart gateway-helm-v1.10.1, controller image from the Nexus Docker group) implements the Gateway API. One GatewayClass eg, an EnvoyProxy settings object (proxy image from Nexus, ClusterIP service because Docker Desktop has no load balancer) and one Gateway car-tracker-gateway per environment namespace, which accepts routes only from its own namespace. Chosen from the project's compatibility matrix: v1.10 supports Kubernetes 1.34 to 1.37 and the cluster runs 1.36.4.
+
+**Why:** The services are exposed through HTTPRoute objects instead of an Ingress.
+
+**Files**
+
+- `infra/gateway-api/gatewayclass.yaml`
+- `infra/gateway-api/envoyproxy.yaml`
+- `infra/gateway-api/gateway-staging.yaml`
+- `infra/gateway-api/gateway-production.yaml`
+- `docs/GATEWAY.md`
+
+**Commands**
+
+you ran: controller rolled out
+
+```
+helm install eg gateway-helm -n envoy-gateway-system --create-namespace
+```
+
+you ran: GatewayClass accepted, both Gateways programmed
+
+```
+kubectl apply -f infra/gateway-api/
+```
+
+**Problems and fixes**
+
+- The chart values key and the EnvoyProxy field names were guesses checked with kubectl explain and a server-side dry run before applying.
+
+**Result:** GatewayClass eg accepted; both Gateways programmed, each with its own proxy pod. Not yet tested with a route and a real service.
+
+### S05-03 Infrastructure chart and environment bootstrap
+
+*2026-12-12 · Added · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+charts/car-infra installs PostgreSQL and RabbitMQ in an environment's namespace. PostgreSQL now has a login role per service (auth_svc for the auth database, core_svc for vehicle and servicelog) instead of one shared all-powerful user, with passwords from a Secret. MinIO and the reminder and notification databases are left out until those services exist (Ceph in step 8). scripts/helm/create-env-secrets.sh creates the four Secrets with matching random passwords until Vault replaces it, and docs/ENVIRONMENTS.md lists the order to bring an environment up.
+
+**Why:** Each environment needs its own database and message broker, with no shared credentials.
+
+**Files**
+
+- `charts/car-infra/Chart.yaml`
+- `deploy/infra/values-staging.yaml`
+- `scripts/helm/create-env-secrets.sh`
+- `docs/ENVIRONMENTS.md`
+
+**Commands**
+
+you ran: infra renders 5 objects in both environments
+
+```
+./scripts/helm/check.sh
+```
+
+you ran: four Secrets created
+
+```
+./scripts/helm/create-env-secrets.sh staging
+```
+
+**Problems and fixes**
+
+- Nothing from this chart has been installed yet; the first install is the real test.
+
+**Result:** Chart lints and renders; staging Secrets exist.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

@@ -5,6 +5,10 @@ fullnameOverride: core-service
 image:
   repository: ali-devops:5050/mygroup/car-service/core-service
 
+# Created once per namespace from a GitLab deploy token (docs/ENVIRONMENTS.md)
+imagePullSecrets:
+  - name: gitlab-registry
+
 service:
   port: 4002
 

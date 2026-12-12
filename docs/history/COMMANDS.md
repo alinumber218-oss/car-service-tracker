@@ -313,3 +313,31 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/check.sh
   ```
+
+## S05-02 Gateway API with Envoy Gateway
+
+- (you) controller rolled out
+
+  ```
+  helm install eg gateway-helm -n envoy-gateway-system --create-namespace
+  ```
+
+- (you) GatewayClass accepted, both Gateways programmed
+
+  ```
+  kubectl apply -f infra/gateway-api/
+  ```
+
+## S05-03 Infrastructure chart and environment bootstrap
+
+- (you) infra renders 5 objects in both environments
+
+  ```
+  ./scripts/helm/check.sh
+  ```
+
+- (you) four Secrets created
+
+  ```
+  ./scripts/helm/create-env-secrets.sh staging
+  ```

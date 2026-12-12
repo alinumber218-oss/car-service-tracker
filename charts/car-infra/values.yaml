@@ -1,0 +1,52 @@
+# PostgreSQL and RabbitMQ for one environment. Sizes per environment live in
+# deploy/infra/values-<environment>.yaml. Passwords are never here: the chart only reads
+# existing Secrets (docs/ENVIRONMENTS.md).
+
+imagePullSecrets: []
+
+postgres:
+  image:
+    repository: ali-devops:8081/docker-group/library/postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  # Secret with POSTGRES_PASSWORD (the "postgres" superuser) and one password per
+  # service role, named by passwordKey below.
+  secretName: postgres-credentials
+  storage:
+    size: 5Gi
+    storageClassName: ""       # empty means the cluster's default class
+  # One database per row. Each owner is a login role of its own, created on the first
+  # start; the services connect as their role, never as the superuser. A role that
+  # owns several databases appears in several rows.
+  databases:
+    - name: auth
+      owner: auth_svc
+      passwordKey: AUTH_DB_PASSWORD
+    - name: vehicle
+      owner: core_svc
+      passwordKey: CORE_DB_PASSWORD
+    - name: servicelog
+      owner: core_svc
+      passwordKey: CORE_DB_PASSWORD
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+rabbitmq:
+  image:
+    repository: ali-devops:8081/docker-group/library/rabbitmq
+    tag: "3.13-management-alpine"
+    pullPolicy: IfNotPresent
+  # Secret with RABBITMQ_DEFAULT_USER and RABBITMQ_DEFAULT_PASS
+  secretName: rabbitmq-credentials
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
