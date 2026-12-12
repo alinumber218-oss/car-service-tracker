@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-07. The plan lives in GitLab (milestones, work items) and is
+Last updated: 2026-12-11. The plan lives in GitLab (milestones, work items) and is
 generated from `scripts/gitlab/plan.json`. What has already happened is in
 `docs/history/` (changelog, commands, one page per step). This page answers two
 questions: where are we, and what comes next.
@@ -12,7 +12,7 @@ questions: where are we, and what comes next.
 | 01 GitLab planning | The plan is visible in GitLab | v0.1.0 | Done |
 | 02 Nexus | A fresh build downloads through Nexus | v0.2.0 | Done |
 | 03 Code fixes and tests | Services build and tests pass | v0.3.0 | Almost: one work item open (mobile fixes) |
-| 04 Runner and pipeline | A commit builds and pushes images | v0.4.0 | Not started |
+| 04 Runner and pipeline | A commit builds and pushes images | v0.4.0 | Done, tagged |
 | 05 Helm and Vault | The cluster runs with no secrets in Git | v0.5.0 | Not started |
 | 06 Liquibase | An empty database is created automatically | v0.6.0 | Not started |
 | 07 Service split and login | Register, add a vehicle and log a service all work | v0.7.0 | Not started |
@@ -39,7 +39,7 @@ work items and wiki from `plan.json`. Dry run by default, safe to repeat.
   core-service 56/56.
 - Node 24 LTS in images and CI; bcryptjs replaces the native bcrypt.
 - Change ledger with sync to GitLab and GitHub; `core-service` tests build
-  `shared-types` first (S03-09, `pretest` script).
+  `shared-types` first (S03-09, `pretest` script); CI image really on Node 24 (S03-10).
 
 Both GitLab and GitHub now carry the same work items, comments, tags (v0.1.0 at
 `b1b3ade`, v0.2.0 at `7894a89`) and wiki.
@@ -52,18 +52,27 @@ Both GitLab and GitHub now carry the same work items, comments, tags (v0.1.0 at
   one open work item; when it closes, tag v0.3.0.
 - Add S03-09 to the history and run the sync (see `docs/history/README.md`).
 
-### Step 4, runner and pipeline (milestone 04)
-- Register a Kubernetes GitLab runner (runner authentication token, installed with
-  Helm from Nexus).
-- Repair the pipeline: make test jobs build their dependencies (`shared-types`),
-  pin CI images by digest, add unit and integration test stages.
-- Add `history.py check` as a pipeline job so the generated files cannot go stale.
+### Step 4, runner and pipeline (milestone 04): done, v0.4.0
+- Kubernetes GitLab runner installed with Helm (`infra/gitlab-runner/`, `docs/RUNNER.md`).
+- Pipeline rewritten and green on `main`: lint, test (against a throwaway PostgreSQL),
+  build, scan. The GitLab container registry runs on the VM (port 5050).
+- Every image comes through the Nexus Docker group
+  (`ali-devops:8081/docker-group/<image>`) and the tool images are pinned by digest
+  (`scripts/ci/pin-digests.py`).
+- Security findings fixed (Express 4.22.3, npm removed from the production images).
+- Deploy jobs wait for a cluster context, so `main` is green before step 5.
+- Work items #26 to #30 on GitLab record the problems fixed on the way.
 
 ### Step 5, Helm and Vault (milestone 05)
-- A Helm chart per service, replacing the Kustomize overlays in `k8s/`.
+Nexus already has `helm-hosted`, `helm-hashicorp-proxy` and `helm-gitlab-proxy`.
+- Re-install the runner from `helm-gitlab-proxy` (the step 4 plan item that was
+  done from `charts.gitlab.io`).
+- A Helm chart per service, published to `helm-hosted`, replacing the Kustomize
+  overlays in `k8s/`.
 - Choose an ingress or Gateway API controller.
-- Move secrets into Vault or OpenBao: choose one, deliver secrets to pods, write
-  down unseal and backup.
+- Move secrets into Vault or OpenBao (chart via `helm-hashicorp-proxy`): choose one,
+  deliver secrets to pods, write down unseal and backup.
+- Replace the deploy jobs with a Helm-based deploy.
 
 ### Step 6, Liquibase (milestone 06)
 - Changelogs for every database, PostgreSQL driver from Nexus, run as a Helm job.
@@ -102,10 +111,12 @@ an existing one) before it is forgotten.
 | No update or delete for vehicles and service logs; no pagination; no endpoint for `service_log_attachments` | Step 7 |
 | A service log does not update `vehicles.current_mileage` or `mileage_history`, so the two can drift | Step 7 |
 | `service_log.created` events do not carry `userId` | Before any Reminder service |
-| `minio/minio:latest` is not pinned | Step 4, with the image pinning |
-| Stale docs: `docs/ARCHITECTURE.md`, `README.md` (mobile native folders), old `ROADMAP.md` | Step 10 |
-| `step3a-commits.patch`, `APPLY-*.md` in the repo root | Remove once step 3 is merged |
-| Release hashes in the ledger are short; GitHub's release API needs full SHAs | Fix `scripts/github/bootstrap.py` before v0.3.0 |
+| `minio/minio:latest` is not pinned | Step 5, with the Helm values |
+| Stale docs: `docs/ARCHITECTURE.md`, `README.md` (mobile native folders) | Step 10 |
+| GitHub's release API rejects short commit hashes (releases now use the branch name `main`) | Use a full SHA or `main` in the ledger's `releases` |
+| Docker Desktop node settings (`kind-nodes-registry.sh`, the `ali-devops` hosts entry, `/var/lib/trivy-cache`, imported helper image) are lost if the cluster is recreated | Step 5, document or automate |
+| Build jobs depend on a local copy of the base image (pre-pull and tag) because the build's registry client ignores the daemon's insecure-registry setting; the runner is privileged | Step 5, replace with TLS on Nexus or a rootless builder |
+| The runner helper image (`registry.gitlab.com`) and the Trivy database (`mirror.gcr.io`) do not come through Nexus | Step 5 |
 
 ## Not scheduled yet
 
