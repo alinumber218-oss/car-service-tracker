@@ -17,18 +17,18 @@ variables:
   # registry by default so the pipeline works before Nexus is configured.
   NEXUS_DOCKER_HOST: "ali-devops:8081/docker-group"
   NEXUS_DOCKER_PROXY_HOST: "${NEXUS_DOCKER_HOST}/library"
-  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine"
-  PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine"
-  POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine"
-  DOCKER_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24"
-  DIND_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24-dind"
+  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4"
+  PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612"
+  POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6"
+  DOCKER_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24@sha256:9b17a9f25adf17b88d0a013b4f00160754adf4b07ccbe9986664a49886c2c98e"
+  DIND_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24-dind@sha256:9b17a9f25adf17b88d0a013b4f00160754adf4b07ccbe9986664a49886c2c98e"
   # Third-party tool images. They are variables so that pinning a version or a
   # digest (image@sha256:...) is a one-line change here. Print the digests with
-  # scripts/ci/print-digests.sh, then paste them in.
-  SONAR_IMAGE: "${NEXUS_DOCKER_HOST}/sonarsource/sonar-scanner-cli:latest"
-  GITLEAKS_IMAGE: "${NEXUS_DOCKER_HOST}/zricethezav/gitleaks:latest"
-  TRIVY_IMAGE: "${NEXUS_DOCKER_HOST}/aquasec/trivy:latest"
-  KUBECTL_IMAGE: "${NEXUS_DOCKER_HOST}/bitnami/kubectl:latest"
+  # scripts/ci/pin-digests.py --apply, then paste them in.
+  SONAR_IMAGE: "${NEXUS_DOCKER_HOST}/sonarsource/sonar-scanner-cli:latest@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"
+  GITLEAKS_IMAGE: "${NEXUS_DOCKER_HOST}/zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+  TRIVY_IMAGE: "${NEXUS_DOCKER_HOST}/aquasec/trivy:latest@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+  KUBECTL_IMAGE: "${NEXUS_DOCKER_HOST}/bitnami/kubectl:latest@sha256:0f8dfc72d1fd8731347148ad1cb821c5053af1defea41d1500b37e5af9d61316"
   # Where the test database is reachable. The Kubernetes executor runs services
   # in the same pod, so "localhost". With the Docker executor use "postgres".
   TEST_DB_HOST: "localhost"
