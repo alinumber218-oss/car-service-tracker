@@ -341,3 +341,23 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/create-env-secrets.sh staging
   ```
+
+## S05-04 Staging runs from the Helm charts
+
+- (you) PostgreSQL and RabbitMQ up
+
+  ```
+  helm upgrade --install infra charts/car-infra -n car-tracker-staging
+  ```
+
+- (you) migration hook passed, 2 pods ready
+
+  ```
+  helm upgrade --install auth-service charts/car-service -n car-tracker-staging
+  ```
+
+- (you) all checks passed
+
+  ```
+  ./scripts/helm/smoke-test.sh staging
+  ```

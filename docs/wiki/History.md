@@ -105,6 +105,50 @@ you ran: four Secrets created
 
 **Result:** Chart lints and renders; staging Secrets exist.
 
+### S05-04 Staging runs from the Helm charts
+
+*2026-12-12 · Added · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+The staging namespace runs entirely from the charts: car-infra (PostgreSQL with a role per service, RabbitMQ), then auth-service and core-service with their migration hooks, behind the staging Gateway. scripts/helm/smoke-test.sh goes through the Gateway: it registers a user, logs in, creates a vehicle in core-service with the token auth-service issued, lists it and checks that a request without a token gets 401. All checks pass.
+
+**Why:** Prove the charts, the Gateway API route, the per-service database roles and the shared JWT secret work together before Vault and production.
+
+**Files**
+
+- `scripts/helm/smoke-test.sh`
+- `docs/ENVIRONMENTS.md`
+- `charts/car-infra/templates/rabbitmq.yaml`
+- `.gitignore`
+
+**Commands**
+
+you ran: PostgreSQL and RabbitMQ up
+
+```
+helm upgrade --install infra charts/car-infra -n car-tracker-staging
+```
+
+you ran: migration hook passed, 2 pods ready
+
+```
+helm upgrade --install auth-service charts/car-service -n car-tracker-staging
+```
+
+you ran: all checks passed
+
+```
+./scripts/helm/smoke-test.sh staging
+```
+
+**Problems and fixes**
+
+- RabbitMQ was never ready: the readiness probe runs rabbitmq-diagnostics, which starts an Erlang VM, and Kubernetes allowed it 1 second. timeoutSeconds is now 10.
+- Image pulls from the GitLab registry failed with 403: the deploy token only had read_repository. A new token with read_registry was created through the API.
+- git add -A committed the downloaded Envoy Gateway chart (about 69000 lines); it was removed and ignored, but stays in the history (about 1 MiB).
+- The start-over block in the guide stopped at the first release that did not exist, and my first smoke test used /auth/health, which the Gateway route does not expose; both were corrected.
+
+**Result:** Staging works end to end. Production has not been brought up.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

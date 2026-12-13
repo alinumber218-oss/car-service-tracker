@@ -3,7 +3,7 @@
 Staging and production are separate namespaces (`car-tracker-staging`,
 `car-tracker-production`), each with its own Gateway, Secrets, PostgreSQL and RabbitMQ.
 This page is the order to build one. Replace `staging` with `production` for the other.
-Vault will replace step 2 in step 5d. **Nothing on this page has been run yet.**
+Vault will replace step 2 in step 5d. Verified on staging on 2026-12-12 (smoke test passes); production has not been brought up yet.
 
 ## What is installed
 
@@ -36,13 +36,23 @@ per service: `auth_svc` owns the `auth` database, `core_svc` owns `vehicle` and
 
 Creates `postgres-credentials`, `rabbitmq-credentials`, `auth-service-secrets` and
 `core-service-secrets` with random passwords that agree with each other. It stops if
-any of them exists. Then the registry pull secret, from a deploy token with the
-`read_registry` scope (GitLab: Settings, Repository, Deploy tokens):
+any of them exists. Then the registry pull secret. It needs a deploy token with only the
+`read_registry` scope (a token with `read_repository` is refused with 403 when pulling).
+`GITLAB_TOKEN` is a personal token with the `api` scope; this creates the deploy token
+through the API and puts it straight into the Secret without printing it:
 
 ```bash
+TOKEN=$(curl -s -X POST -H "PRIVATE-TOKEN: $GITLAB_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"k8s-registry-pull","scopes":["read_registry"],"username":"k8s-registry-pull"}' \
+  http://ali-devops:8080/api/v4/projects/1/deploy_tokens | python3 -c "import sys,json; print(json.load(sys.stdin).get('token',''))")
+[ -n "$TOKEN" ] && echo "token created" || echo "FAILED, no token returned"
 kubectl -n car-tracker-staging create secret docker-registry gitlab-registry \
-  --docker-server=ali-devops:5050 --docker-username=<token name> --docker-password=<token>
+  --docker-server=ali-devops:5050 --docker-username=k8s-registry-pull --docker-password="$TOKEN"
+unset TOKEN
 ```
+
+A deploy token's username must be unique in the project, so use a different `name` and
+`username` (for example `k8s-registry-pull-production`) when you do this for production.
 
 The cluster nodes must also trust the plain-HTTP GitLab registry:
 
@@ -82,25 +92,24 @@ Look at it with `kubectl -n car-tracker-staging logs job/auth-service-migrate`.
 ## 5. Try it
 
 ```bash
-SVC=$(kubectl -n envoy-gateway-system get svc -l gateway.envoyproxy.io/owning-gateway-namespace=car-tracker-staging -o jsonpath='{.items[0].metadata.name}')
-kubectl -n envoy-gateway-system port-forward service/$SVC 8888:80
+./scripts/helm/smoke-test.sh staging
 ```
 
-In a second terminal:
-
-```bash
-curl -si -H "Host: staging.car-tracker.local" http://localhost:8888/auth/health
-```
+It opens a temporary port-forward, registers a user through the Gateway, logs in,
+creates a vehicle (core-service accepts auth-service's token), lists it and checks that
+a request without a token is refused. Every line must say `PASS`. It leaves one test user
+and one vehicle in that environment's database.
 
 ## Start over
 
 ```bash
-helm uninstall core-service auth-service infra -n car-tracker-staging
-kubectl -n car-tracker-staging delete pvc postgres-storage-postgres-0
-kubectl -n car-tracker-staging delete secret postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets
+for r in core-service auth-service infra; do helm uninstall $r -n car-tracker-staging 2>/dev/null || true; done
+kubectl -n car-tracker-staging delete pvc postgres-storage-postgres-0 --ignore-not-found
+kubectl -n car-tracker-staging delete secret postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets --ignore-not-found
+kubectl -n car-tracker-staging get pods,pvc,secret
 ```
 
-The database volume is deleted by hand because a Helm uninstall keeps it. The roles and
+Each release is uninstalled on its own, so one that is already gone does not stop the rest. The database volume is deleted by hand because a Helm uninstall keeps it; the pull secret `gitlab-registry` is kept. The roles and
 databases are created only when the volume is empty.
 
 ## Known limits

@@ -9,6 +9,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S05-01** Helm chart for the services, per environment: Chart renders for every service and environment; nothing is installed in the cluster yet.
 - **S05-02** Gateway API with Envoy Gateway: GatewayClass eg accepted; both Gateways programmed, each with its own proxy pod. Not yet tested with a route and a real service.
 - **S05-03** Infrastructure chart and environment bootstrap: Chart lints and renders; staging Secrets exist.
+- **S05-04** Staging runs from the Helm charts: Staging works end to end. Production has not been brought up.
 
 ## 04 Runner and pipeline - v0.4.0
 
