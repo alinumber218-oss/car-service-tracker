@@ -23,3 +23,7 @@ secrets/nexus_npm_token.txt
 
 __pycache__/
 *.pyc
+
+# downloaded Helm charts
+gateway-helm/
+gateway-helm-*.tgz
