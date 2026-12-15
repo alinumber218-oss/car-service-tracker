@@ -407,3 +407,23 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-staging
   ```
+
+## S05-07 Production runs from Helm and Vault
+
+- (you) four paths created in Vault
+
+  ```
+  ./scripts/vault/seed-env.sh production
+  ```
+
+- (you) four Secrets synced
+
+  ```
+  helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-production
+  ```
+
+- (you) all checks passed
+
+  ```
+  ./scripts/helm/smoke-test.sh production
+  ```

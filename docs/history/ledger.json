@@ -1055,6 +1055,40 @@
         "My chart set destination.excludeRaw, which the installed operator does not have (it is under destination.transformation); kubectl explain showed it before anything was applied, and a server-side dry run validated the corrected chart."
       ],
       "result": "Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do."
+    },
+    {
+      "id": "S05-07",
+      "date": "2026-12-14",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "feature",
+      "issue": "Create Helm charts and publish them to Nexus",
+      "done": false,
+      "title": "Production runs from Helm and Vault",
+      "summary": "The production namespace was brought up Vault-first: scripts/vault/seed-env.sh created kv/production/* with random matching passwords, charts/car-vault-sync wrote them into the namespace as the four Secrets, then the infra chart (PostgreSQL with a role per service, RabbitMQ) and auth-service and core-service (3 replicas each) were installed from the charts. The smoke test passes through the production Gateway: register, log in, create and list a vehicle with the token auth-service issued, and a request without a token gets 401.",
+      "why": "Prove the whole chain on a fresh environment with no Secrets created by hand.",
+      "files": [],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/seed-env.sh production",
+          "note": "four paths created in Vault"
+        },
+        {
+          "who": "you",
+          "cmd": "helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-production",
+          "note": "four Secrets synced"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/helm/smoke-test.sh production",
+          "note": "all checks passed"
+        }
+      ],
+      "problems": [
+        "The registry pull token could not be created at first: GITLAB_TOKEN held a wrong token (401) until it was set again."
+      ],
+      "result": "Production works end to end, separate from staging."
     }
   ]
 }

@@ -243,6 +243,40 @@ helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-staging
 
 **Result:** Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do.
 
+### S05-07 Production runs from Helm and Vault
+
+*2026-12-14 · Added · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+The production namespace was brought up Vault-first: scripts/vault/seed-env.sh created kv/production/* with random matching passwords, charts/car-vault-sync wrote them into the namespace as the four Secrets, then the infra chart (PostgreSQL with a role per service, RabbitMQ) and auth-service and core-service (3 replicas each) were installed from the charts. The smoke test passes through the production Gateway: register, log in, create and list a vehicle with the token auth-service issued, and a request without a token gets 401.
+
+**Why:** Prove the whole chain on a fresh environment with no Secrets created by hand.
+
+**Commands**
+
+you ran: four paths created in Vault
+
+```
+./scripts/vault/seed-env.sh production
+```
+
+you ran: four Secrets synced
+
+```
+helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-production
+```
+
+you ran: all checks passed
+
+```
+./scripts/helm/smoke-test.sh production
+```
+
+**Problems and fixes**
+
+- The registry pull token could not be created at first: GITLAB_TOKEN held a wrong token (401) until it was set again.
+
+**Result:** Production works end to end, separate from staging.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

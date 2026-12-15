@@ -12,6 +12,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S05-04** Staging runs from the Helm charts: Staging works end to end. Production has not been brought up.
 - **S05-05** Vault runs in the cluster: Vault is initialized, unsealed and configured; one Vault serves both environments with separate paths, policies and roles.
 - **S05-06** Staging secrets come from Vault: Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do.
+- **S05-07** Production runs from Helm and Vault: Production works end to end, separate from staging.
 
 ## 04 Runner and pipeline - v0.4.0
 
