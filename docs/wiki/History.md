@@ -149,6 +149,100 @@ you ran: all checks passed
 
 **Result:** Staging works end to end. Production has not been brought up.
 
+### S05-05 Vault runs in the cluster
+
+*2026-12-13 · Added · milestone 05 Helm and Vault · work item: Move secrets into Vault*
+
+Vault 2.0.3 (chart hashicorp/vault 0.34.0 from the Nexus proxy, image from the Nexus Docker group) in the namespace vault, one server with Raft storage on a volume. scripts/vault/init.sh initializes it once and saves the five unseal keys and the root token to ~/.car-tracker-vault/init.json outside the repository; unseal.sh opens it after a restart. configure.sh creates a version-2 key-value store at kv/, a read-only policy per environment, and Kubernetes authentication with a role per environment that only the vault-secrets-sync service account of that environment's namespace can use, with the audience vault. check-isolation.sh proves it: staging can read kv/staging but not kv/production, the other way round, and production's service account cannot use the staging role.
+
+**Why:** Passwords and keys must not live only in Kubernetes Secrets created by hand.
+
+**Files**
+
+- `infra/vault/values.yaml`
+- `scripts/vault/init.sh`
+- `scripts/vault/unseal.sh`
+- `scripts/vault/configure.sh`
+- `scripts/vault/check-isolation.sh`
+- `docs/VAULT.md`
+
+**Commands**
+
+you ran: Vault running, sealed
+
+```
+helm upgrade --install vault hashicorp/vault -n vault --version 0.34.0
+```
+
+you ran: keys saved outside the repository
+
+```
+./scripts/vault/init.sh
+```
+
+you ran: store, policies, roles
+
+```
+./scripts/vault/configure.sh
+```
+
+you ran: 7 of 7 pass
+
+```
+./scripts/vault/check-isolation.sh
+```
+
+**Problems and fixes**
+
+- unseal.sh could never unseal: vault status exits with code 2 while sealed, and the script's pipeline treated that as an error, so Vault stayed sealed for a day. Fixed and tested for sealed, open and unreachable.
+- Vault starts sealed after every cluster restart and must be unsealed by hand (no automatic unseal in a lab cluster); the Vault volume survives restarts.
+
+**Result:** Vault is initialized, unsealed and configured; one Vault serves both environments with separate paths, policies and roles.
+
+### S05-06 Staging secrets come from Vault
+
+*2026-12-14 · Added · milestone 05 Helm and Vault · work item: Move secrets into Vault*
+
+The Vault Secrets Operator 2.0.0 (chart from the Nexus proxy) syncs kv/staging/<name> into the four Kubernetes Secrets the charts already read (postgres-credentials, rabbitmq-credentials, auth-service-secrets, core-service-secrets); the charts did not change. charts/car-vault-sync defines the connection, the login (role staging, service account vault-secrets-sync, audience vault) and one VaultStaticSecret per Secret. scripts/vault/import-from-k8s.sh copied the existing values into Vault unchanged, so the running database kept working: the fingerprints of all four Secrets were identical before the import and after the sync. scripts/vault/seed-env.sh creates a new environment's secrets in Vault with matching random passwords.
+
+**Why:** Vault becomes the source of truth for secrets; changes there reach the cluster without touching the charts.
+
+**Files**
+
+- `charts/car-vault-sync/Chart.yaml`
+- `deploy/vault-sync/values-staging.yaml`
+- `infra/vault/vso-values.yaml`
+- `scripts/vault/import-from-k8s.sh`
+- `scripts/vault/seed-env.sh`
+- `docs/VAULT.md`
+- `docs/ENVIRONMENTS.md`
+
+**Commands**
+
+you ran: operator running
+
+```
+helm upgrade --install vault-secrets-operator hashicorp/vault-secrets-operator --version 2.0.0
+```
+
+you ran: 4 paths imported, key names only
+
+```
+./scripts/vault/import-from-k8s.sh staging
+```
+
+you ran: 4 VaultStaticSecrets synced and healthy
+
+```
+helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-staging
+```
+
+**Problems and fixes**
+
+- My chart set destination.excludeRaw, which the installed operator does not have (it is under destination.transformation); kubectl explain showed it before anything was applied, and a server-side dry run validated the corrected chart.
+
+**Result:** Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

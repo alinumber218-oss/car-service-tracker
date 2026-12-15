@@ -1,0 +1,53 @@
+# Vault in the cluster (namespace "vault"), chart hashicorp/vault 0.34.0 (Vault 2.0.3).
+# One server with integrated (Raft) storage on a volume. Unverified keys are checked with
+# `helm show values` in docs/VAULT.md before installing.
+global:
+  enabled: true
+  tlsDisable: true          # plain HTTP inside the cluster (lab setup, see docs/VAULT.md)
+
+injector:
+  enabled: false            # secrets reach the pods through the Vault Secrets Operator instead
+
+server:
+  image:
+    repository: ali-devops:8081/docker-group/hashicorp/vault
+    tag: "2.0.3"
+    pullPolicy: IfNotPresent
+
+  dataStorage:
+    enabled: true
+    size: 2Gi
+    storageClass: null      # the cluster's default class
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  ha:
+    enabled: true
+    replicas: 1             # three replicas need three nodes with room; one is enough for the lab
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = true
+        disable_mlock = true
+
+        listener "tcp" {
+          tls_disable     = 1
+          address         = "[::]:8200"
+          cluster_address = "[::]:8201"
+        }
+
+        storage "raft" {
+          path = "/vault/data"
+        }
+
+        service_registration "kubernetes" {}
+
+ui:
+  enabled: false

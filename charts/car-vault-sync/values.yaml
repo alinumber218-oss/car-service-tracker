@@ -1,0 +1,22 @@
+# Which environment this namespace is. The Vault role, the policy and the Vault paths all
+# follow from it: kv/<environment>/<secret>.
+environment: ""          # staging or production
+
+vault:
+  address: http://vault.vault.svc.cluster.local:8200
+  authMount: kubernetes
+  audience: vault        # must match the audience of the Vault roles (scripts/vault/configure.sh)
+  serviceAccount: vault-secrets-sync   # exists in the namespace (created by configure.sh)
+
+store:
+  mount: kv
+
+refreshAfter: 60s        # how often the operator re-reads Vault
+
+# Each entry is a Vault path kv/<environment>/<name> and, with the same name, the Kubernetes
+# Secret the service charts read. The keys inside are the variable names the services use.
+secrets:
+  - postgres-credentials
+  - rabbitmq-credentials
+  - auth-service-secrets
+  - core-service-secrets

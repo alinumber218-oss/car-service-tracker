@@ -1,0 +1,6 @@
+apiVersion: v2
+name: car-vault-sync
+description: Tells the Vault Secrets Operator which Vault paths become the Kubernetes Secrets one Car Service Tracker environment uses. Installed once per namespace.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

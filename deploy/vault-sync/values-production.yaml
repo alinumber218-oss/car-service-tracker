@@ -1,0 +1,2 @@
+# Vault paths for the production namespace
+environment: production

@@ -361,3 +361,49 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/smoke-test.sh staging
   ```
+
+## S05-05 Vault runs in the cluster
+
+- (you) Vault running, sealed
+
+  ```
+  helm upgrade --install vault hashicorp/vault -n vault --version 0.34.0
+  ```
+
+- (you) keys saved outside the repository
+
+  ```
+  ./scripts/vault/init.sh
+  ```
+
+- (you) store, policies, roles
+
+  ```
+  ./scripts/vault/configure.sh
+  ```
+
+- (you) 7 of 7 pass
+
+  ```
+  ./scripts/vault/check-isolation.sh
+  ```
+
+## S05-06 Staging secrets come from Vault
+
+- (you) operator running
+
+  ```
+  helm upgrade --install vault-secrets-operator hashicorp/vault-secrets-operator --version 2.0.0
+  ```
+
+- (you) 4 paths imported, key names only
+
+  ```
+  ./scripts/vault/import-from-k8s.sh staging
+  ```
+
+- (you) 4 VaultStaticSecrets synced and healthy
+
+  ```
+  helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-staging
+  ```

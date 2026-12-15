@@ -1,0 +1,15 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: vault
+  labels:
+    {{- include "car-vault-sync.labels" . | nindent 4 }}
+spec:
+  vaultConnectionRef: vault
+  method: kubernetes
+  mount: {{ .Values.vault.authMount }}
+  kubernetes:
+    role: {{ include "car-vault-sync.environment" . }}
+    serviceAccount: {{ .Values.vault.serviceAccount }}
+    audiences:
+      - {{ .Values.vault.audience }}

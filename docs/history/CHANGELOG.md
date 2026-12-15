@@ -10,6 +10,8 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S05-02** Gateway API with Envoy Gateway: GatewayClass eg accepted; both Gateways programmed, each with its own proxy pod. Not yet tested with a route and a real service.
 - **S05-03** Infrastructure chart and environment bootstrap: Chart lints and renders; staging Secrets exist.
 - **S05-04** Staging runs from the Helm charts: Staging works end to end. Production has not been brought up.
+- **S05-05** Vault runs in the cluster: Vault is initialized, unsealed and configured; one Vault serves both environments with separate paths, policies and roles.
+- **S05-06** Staging secrets come from Vault: Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do.
 
 ## 04 Runner and pipeline - v0.4.0
 

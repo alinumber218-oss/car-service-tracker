@@ -30,6 +30,20 @@ per service: `auth_svc` owns the `auth` database, `core_svc` owns `vehicle` and
 
 ## 2. Secrets
 
+**With Vault (step 5d, preferred):** Vault holds the secrets and the Vault
+Secrets Operator writes them into the namespace as the Secrets below (docs/VAULT.md). For a
+new environment:
+
+```bash
+./scripts/vault/seed-env.sh production
+helm upgrade --install vault-sync charts/car-vault-sync -n car-tracker-production \
+  -f deploy/vault-sync/values-production.yaml
+```
+
+Staging was converted with `scripts/vault/import-from-k8s.sh staging`. The rest of this step
+(the pull secret and the node settings) is the same. **Without Vault** (a cluster that has none)
+use the script below.
+
 ```bash
 ./scripts/helm/create-env-secrets.sh staging
 ```

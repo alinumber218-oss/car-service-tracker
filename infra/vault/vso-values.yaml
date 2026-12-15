@@ -1,0 +1,8 @@
+# Vault Secrets Operator (chart hashicorp/vault-secrets-operator) in the namespace
+# vault-secrets-operator-system. The operator reads Vault paths and writes ordinary Kubernetes
+# Secrets (charts/car-vault-sync). The key below is checked with `helm show values` in
+# docs/VAULT.md before installing; the tag stays at the chart's own default.
+controller:
+  manager:
+    image:
+      repository: ali-devops:8081/docker-group/hashicorp/vault-secrets-operator

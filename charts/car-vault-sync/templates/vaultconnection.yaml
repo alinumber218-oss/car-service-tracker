@@ -1,0 +1,8 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultConnection
+metadata:
+  name: vault
+  labels:
+    {{- include "car-vault-sync.labels" . | nindent 4 }}
+spec:
+  address: {{ .Values.vault.address | quote }}
