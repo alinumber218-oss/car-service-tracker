@@ -13,7 +13,8 @@ from pathlib import Path
 
 CI = Path(__file__).resolve().parents[2] / ".gitlab-ci.yml"
 IMAGE_VARS = ["NODE_IMAGE", "PYTHON_IMAGE", "POSTGRES_IMAGE", "DOCKER_IMAGE", "DIND_IMAGE",
-              "SONAR_IMAGE", "GITLEAKS_IMAGE", "TRIVY_IMAGE", "KUBECTL_IMAGE"]
+              "SONAR_IMAGE", "GITLEAKS_IMAGE", "TRIVY_IMAGE", "KUBECTL_IMAGE",
+              "HELM_IMAGE", "CURL_IMAGE"]
 ACCEPT = ", ".join([
     "application/vnd.docker.distribution.manifest.list.v2+json",
     "application/vnd.oci.image.index.v1+json",

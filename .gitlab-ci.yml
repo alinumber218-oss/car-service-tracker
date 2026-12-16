@@ -8,6 +8,7 @@ stages:
   - sonarqube
   - build
   - scan
+  - publish
   - deploy-staging
   - deploy-production
 
@@ -17,9 +18,9 @@ variables:
   # registry by default so the pipeline works before Nexus is configured.
   NEXUS_DOCKER_HOST: "ali-devops:8081/docker-group"
   NEXUS_DOCKER_PROXY_HOST: "${NEXUS_DOCKER_HOST}/library"
-  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4"
-  PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612"
-  POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6"
+  NODE_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f"
+  PYTHON_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/python:3.12-alpine@sha256:cacea6413405af7efdaae645a67f890109dc8a3b5f138162491a2e56e87306a8"
+  POSTGRES_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585"
   DOCKER_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24@sha256:9b17a9f25adf17b88d0a013b4f00160754adf4b07ccbe9986664a49886c2c98e"
   DIND_IMAGE: "${NEXUS_DOCKER_PROXY_HOST}/docker:24-dind@sha256:9b17a9f25adf17b88d0a013b4f00160754adf4b07ccbe9986664a49886c2c98e"
   # Third-party tool images. They are variables so that pinning a version or a
@@ -29,6 +30,9 @@ variables:
   GITLEAKS_IMAGE: "${NEXUS_DOCKER_HOST}/zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
   TRIVY_IMAGE: "${NEXUS_DOCKER_HOST}/aquasec/trivy:latest@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
   KUBECTL_IMAGE: "${NEXUS_DOCKER_HOST}/bitnami/kubectl:latest@sha256:0f8dfc72d1fd8731347148ad1cb821c5053af1defea41d1500b37e5af9d61316"
+  HELM_IMAGE: "${NEXUS_DOCKER_HOST}/alpine/helm:latest@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba"
+  CURL_IMAGE: "${NEXUS_DOCKER_HOST}/curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
+  NEXUS_HELM_URL: "http://ali-devops:8081/repository/helm-hosted"
   # Where the test database is reachable. The Kubernetes executor runs services
   # in the same pod, so "localhost". With the Docker executor use "postgres".
   TEST_DB_HOST: "localhost"
@@ -344,3 +348,50 @@ deploy-production:
   rules:
     - if: '$PRODUCTION_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
       when: manual
+
+# ---------------------------------------------------------------------------
+# Charts - package the three charts and publish them to the Nexus Helm repository.
+# A version is uploaded once: raise "version" in Chart.yaml to publish a change.
+# Needs the CI/CD variable NEXUS_PUBLISHER_PASSWORD (masked); without it nothing is uploaded.
+# ---------------------------------------------------------------------------
+package:charts:
+  stage: publish
+  image:
+    name: $HELM_IMAGE
+    entrypoint: [""]
+  script:
+    - mkdir -p dist
+    - helm package charts/car-service charts/car-infra charts/car-vault-sync --destination dist
+    - ls -l dist
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - charts/**/*
+        - .gitlab-ci.yml
+
+publish:charts:
+  stage: publish
+  image:
+    name: $CURL_IMAGE
+    entrypoint: [""]
+  needs: ["package:charts"]
+  script:
+    - |
+      for f in dist/*.tgz; do
+        name=$(basename "$f")
+        url="$NEXUS_HELM_URL/$name"
+        if curl -sf -u "publisher:$NEXUS_PUBLISHER_PASSWORD" -I "$url" >/dev/null; then
+          echo "exists   $name (raise the chart version to publish a change)"
+        else
+          curl -sf -u "publisher:$NEXUS_PUBLISHER_PASSWORD" --upload-file "$f" "$url" && echo "uploaded $name"
+        fi
+      done
+  rules:
+    - if: '$NEXUS_PUBLISHER_PASSWORD && $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - charts/**/*
+        - .gitlab-ci.yml

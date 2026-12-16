@@ -7,7 +7,7 @@
 # Settings (environment variables):
 #   VAULT_KEYS_DIR     folder of init.json                       (default ~/.car-tracker-vault)
 #   VAULT_SNAP_DIR     where snapshots go on this Mac            (default $VAULT_KEYS_DIR/snapshots)
-#   VAULT_BACKUP_HOST  user@host to copy to; "none" to skip      (default ali@ali-devops)
+#   VAULT_BACKUP_HOST  user@host to copy to; "none" to skip      (default ali-devops-vm)
 #   VAULT_BACKUP_PATH  folder on that host                       (default /home/ali/devops-lab/backups/vault)
 #   VAULT_SNAP_KEEP    how many snapshots to keep in each place  (default 14)
 set -euo pipefail
@@ -15,7 +15,7 @@ ns=vault; pod=vault-0
 dir="${VAULT_KEYS_DIR:-$HOME/.car-tracker-vault}"
 keys="$dir/init.json"
 snaps="${VAULT_SNAP_DIR:-$dir/snapshots}"
-host="${VAULT_BACKUP_HOST:-ali@ali-devops}"
+host="${VAULT_BACKUP_HOST:-ali-devops-vm}"
 rpath="${VAULT_BACKUP_PATH:-/home/ali/devops-lab/backups/vault}"
 keep="${VAULT_SNAP_KEEP:-14}"
 [ -r "$keys" ] || { echo "Cannot read $keys" >&2; exit 1; }
