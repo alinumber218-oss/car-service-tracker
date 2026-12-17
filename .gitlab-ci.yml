@@ -316,38 +316,48 @@ scan:core-service:
   needs: ["build:core-service"]
 
 # ---------------------------------------------------------------------------
-# Deploy - via kubectl against the GitLab Agent-managed cluster context.
-# Swap for a GitLab Agent GitOps sync job once that's configured (see docs/CI_CD.md).
-# Step 5 (Helm) replaces these jobs.
+# Deploy - Helm, from this repository's charts, into the environment's namespace, with the
+# protected file variable KUBECONFIG_DEPLOY of that environment (scripts/deploy/setup-deployer.sh).
+# Only the two services are deployed here; infrastructure, secrets and gateways are installed
+# by hand (docs/ENVIRONMENTS.md). Production waits for a click.
 # ---------------------------------------------------------------------------
-deploy-staging:
-  stage: deploy-staging
+.deploy_template: &deploy_template
   image:
-    name: $KUBECTL_IMAGE
+    name: $HELM_IMAGE
     entrypoint: [""]
+  script:
+    - '[ -s "$KUBECONFIG_DEPLOY" ] || { echo "KUBECONFIG_DEPLOY is not set for environment $DEPLOY_ENV (run scripts/deploy/setup-deployer.sh $DEPLOY_ENV)"; exit 1; }'
+    - export KUBECONFIG="$KUBECONFIG_DEPLOY"
+    - if helm upgrade --help | grep -q -- '--rollback-on-failure'; then ROLLBACK=--rollback-on-failure; else ROLLBACK=--atomic; fi
+    - |
+      for svc in auth-service core-service; do
+        helm upgrade --install "$svc" charts/car-service -n "car-tracker-$DEPLOY_ENV" \
+          -f "deploy/$svc/values.yaml" -f "deploy/$svc/values-$DEPLOY_ENV.yaml" \
+          --set image.tag="$CI_COMMIT_SHORT_SHA" $ROLLBACK --timeout 5m
+      done
+    - helm list -n "car-tracker-$DEPLOY_ENV"
+
+deploy-staging:
+  <<: *deploy_template
+  stage: deploy-staging
+  variables:
+    DEPLOY_ENV: staging
   environment:
     name: staging
-  script:
-    - kubectl config use-context $STAGING_KUBE_CONTEXT
-    - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n staging
-    - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n staging
   rules:
-    - if: '$STAGING_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 deploy-production:
+  <<: *deploy_template
   stage: deploy-production
-  image:
-    name: $KUBECTL_IMAGE
-    entrypoint: [""]
+  variables:
+    DEPLOY_ENV: production
   environment:
     name: production
-  script:
-    - kubectl config use-context $PRODUCTION_KUBE_CONTEXT
-    - kubectl set image deployment/auth-service auth-service=$CI_REGISTRY_IMAGE/auth-service:$CI_COMMIT_SHORT_SHA -n production
-    - kubectl set image deployment/core-service core-service=$CI_REGISTRY_IMAGE/core-service:$CI_COMMIT_SHORT_SHA -n production
   rules:
-    - if: '$PRODUCTION_KUBE_CONTEXT && $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
+      allow_failure: true
 
 # ---------------------------------------------------------------------------
 # Charts - package the three charts and publish them to the Nexus Helm repository.
