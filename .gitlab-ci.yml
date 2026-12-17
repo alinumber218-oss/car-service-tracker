@@ -389,17 +389,26 @@ publish:charts:
     name: $CURL_IMAGE
     entrypoint: [""]
   needs: ["package:charts"]
+  allow_failure: true
   script:
     - |
+      failed=""
       for f in dist/*.tgz; do
         name=$(basename "$f")
         url="$NEXUS_HELM_URL/$name"
-        if curl -sf -u "publisher:$NEXUS_PUBLISHER_PASSWORD" -I "$url" >/dev/null; then
+        code=$(curl -s -o /dev/null -w '%{http_code}' -u "publisher:$NEXUS_PUBLISHER_PASSWORD" "$url")
+        if [ "$code" = "200" ]; then
           echo "exists   $name (raise the chart version to publish a change)"
-        else
-          curl -sf -u "publisher:$NEXUS_PUBLISHER_PASSWORD" --upload-file "$f" "$url" && echo "uploaded $name"
+          continue
         fi
+        echo "not found $name (HTTP $code), uploading"
+        code=$(curl -s -o /dev/null -w '%{http_code}' -u "publisher:$NEXUS_PUBLISHER_PASSWORD" --upload-file "$f" "$url")
+        case "$code" in
+          200|201|204) echo "uploaded $name";;
+          *) echo "FAILED   $name (HTTP $code)"; failed=1;;
+        esac
       done
+      [ -z "$failed" ]
   rules:
     - if: '$NEXUS_PUBLISHER_PASSWORD && $CI_COMMIT_BRANCH == "main"'
       changes:
