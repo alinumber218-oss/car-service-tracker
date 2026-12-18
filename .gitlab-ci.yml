@@ -393,18 +393,24 @@ publish:charts:
   script:
     - |
       failed=""
+      stop() { echo "$1"; exit 1; }
       for f in dist/*.tgz; do
         name=$(basename "$f")
         url="$NEXUS_HELM_URL/$name"
         code=$(curl -s -o /dev/null -w '%{http_code}' -u "publisher:$NEXUS_PUBLISHER_PASSWORD" "$url")
-        if [ "$code" = "200" ]; then
-          echo "exists   $name (raise the chart version to publish a change)"
-          continue
-        fi
-        echo "not found $name (HTTP $code), uploading"
+        case "$code" in
+          200) echo "exists   $name (raise the chart version to publish a change)"; continue;;
+          404) ;;
+          401|403) stop "Nexus rejected the publisher credentials (HTTP $code); not trying again. Check NEXUS_PUBLISHER_PASSWORD.";;
+          429) stop "Nexus is throttling this client (HTTP 429): too many recent failed logins. Wait about ten minutes, then retry the job.";;
+          *) stop "Unexpected answer from Nexus for $name (HTTP $code).";;
+        esac
+        echo "not found $name, uploading"
         code=$(curl -s -o /dev/null -w '%{http_code}' -u "publisher:$NEXUS_PUBLISHER_PASSWORD" --upload-file "$f" "$url")
         case "$code" in
           200|201|204) echo "uploaded $name";;
+          401|403) stop "Nexus rejected the upload (HTTP $code): publisher may lack the right to add to helm-hosted.";;
+          429) stop "Nexus is throttling this client (HTTP 429). Wait about ten minutes, then retry the job.";;
           *) echo "FAILED   $name (HTTP $code)"; failed=1;;
         esac
       done
