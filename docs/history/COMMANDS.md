@@ -469,3 +469,11 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/vault/restore-test.sh
   ```
+
+## S05-11 Runner chart comes from the Nexus proxy
+
+- (you) same chart version, no pod restart
+
+  ```
+  helm upgrade gitlab-runner from the helm-gitlab-proxy repository
+  ```

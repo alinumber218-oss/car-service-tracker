@@ -1201,6 +1201,28 @@
         "ssh to ali-devops reached GitLab's ssh (port 2222), which only takes keys; the VM needed its own alias and key."
       ],
       "result": "A snapshot plus init.json brings every secret back; backups are manual and Vault must be unsealed by hand after each restart."
+    },
+    {
+      "id": "S05-11",
+      "date": "2026-12-19",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "chore",
+      "issue": "Create Helm charts and publish them to Nexus",
+      "done": true,
+      "title": "Runner chart comes from the Nexus proxy",
+      "summary": "The GitLab runner release was upgraded from the chart in the Nexus Helm proxy (helm-gitlab-proxy) instead of charts.gitlab.io, same version and values, so every chart now comes through Nexus. The runner's own images (manager and helper) still come from registry.gitlab.com.",
+      "why": "The plan asked for the runner chart to be installed from Nexus.",
+      "files": [],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "helm upgrade gitlab-runner from the helm-gitlab-proxy repository",
+          "note": "same chart version, no pod restart"
+        }
+      ],
+      "problems": [],
+      "result": "Runner chart source is Nexus."
     }
   ]
 }

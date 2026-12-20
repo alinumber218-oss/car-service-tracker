@@ -384,6 +384,24 @@ you ran: restore test passed, 8 of 8 secrets identical
 
 **Result:** A snapshot plus init.json brings every secret back; backups are manual and Vault must be unsealed by hand after each restart.
 
+### S05-11 Runner chart comes from the Nexus proxy
+
+*2026-12-19 · Changed · milestone 05 Helm and Vault · work item: Create Helm charts and publish them to Nexus*
+
+The GitLab runner release was upgraded from the chart in the Nexus Helm proxy (helm-gitlab-proxy) instead of charts.gitlab.io, same version and values, so every chart now comes through Nexus. The runner's own images (manager and helper) still come from registry.gitlab.com.
+
+**Why:** The plan asked for the runner chart to be installed from Nexus.
+
+**Commands**
+
+you ran: same chart version, no pod restart
+
+```
+helm upgrade gitlab-runner from the helm-gitlab-proxy repository
+```
+
+**Result:** Runner chart source is Nexus.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

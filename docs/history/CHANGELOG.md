@@ -17,6 +17,10 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S05-09** The pipeline deploys with Helm: deploy-staging and deploy-production both ran from the pipeline and worked.
 - **S05-10** Vault backups, with a restore that was tested: A snapshot plus init.json brings every secret back; backups are manual and Vault must be unsealed by hand after each restart.
 
+### Changed
+
+- **S05-11** Runner chart comes from the Nexus proxy: Runner chart source is Nexus.
+
 ## 04 Runner and pipeline - v0.4.0
 
 ### Changed
