@@ -1,3 +1,8 @@
+> **Superseded by Helm (step 5).** The services, PostgreSQL and RabbitMQ are now deployed from
+> `charts/` with the values in `deploy/` (see docs/HELM.md and docs/ENVIRONMENTS.md); secrets come from
+> Vault. The Kustomize files here are kept only for reference and for MinIO, which has no chart yet
+> (file storage comes in step 8). Do not deploy from here.
+
 # Running on Kubernetes
 
 Everything (Postgres, RabbitMQ, MinIO, Auth Service, Core Service, Ingress)

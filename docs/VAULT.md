@@ -201,3 +201,26 @@ minute, but pods use the new value only after a restart.
 - A backup of the Raft data and of `init.json`.
 - If Docker Desktop's cluster is reset, Vault's volume goes with it; only a snapshot and
   `init.json` bring it back.
+
+## Backups (5d-5)
+
+```bash
+./scripts/vault/snapshot.sh
+```
+
+Saves a Raft snapshot (all of Vault's data, encrypted with Vault's own key) to `~/.car-tracker-vault/snapshots/`
+with a `.sha256` checksum next to it, and copies both to the VM (`ali-devops-vm`, over the key
+`~/.ssh/id_ed25519_vm`). Every copy in or out of the pod is verified with the checksum, because
+`kubectl exec` can cut a binary stream short without an error. The newest 14 are kept in each place.
+Nothing runs it automatically yet: run it after any change to the secrets.
+
+A snapshot only holds Vault's data. To use it you also need the **original** `init.json` (the unseal
+keys and root token), which must be kept elsewhere (password manager and an offline copy), never next to
+the snapshots on the VM.
+
+**Restore, tested on 2026-12-19** with `./scripts/vault/restore-test.sh`: it takes a fresh snapshot,
+starts a throwaway second Vault, restores the snapshot into it with `vault operator raft snapshot restore
+-force`, unseals it with the original keys and compares all staging and production secrets with the live
+Vault by fingerprint (all eight were identical). To restore for real on a new cluster: install Vault as
+in step 2, run `vault operator init` once, copy the snapshot into the pod, run the restore command with a
+root token, then unseal with the keys of the ORIGINAL `init.json`.

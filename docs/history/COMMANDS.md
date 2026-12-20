@@ -427,3 +427,45 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/smoke-test.sh production
   ```
+
+## S05-08 Charts are packaged and published to Nexus
+
+- (you) pins for node, python, postgres, helm and curl images
+
+  ```
+  python3 scripts/ci/pin-digests.py --apply
+  ```
+
+- (you) new random publisher password in Nexus and GitLab
+
+  ```
+  ./scripts/nexus/reset-publisher-password.sh
+  ```
+
+## S05-09 The pipeline deploys with Helm
+
+- (you) six permission checks pass
+
+  ```
+  ./scripts/deploy/setup-deployer.sh staging
+  ```
+
+- (you) six permission checks pass
+
+  ```
+  ./scripts/deploy/setup-deployer.sh production
+  ```
+
+## S05-10 Vault backups, with a restore that was tested
+
+- (you) snapshot on the Mac and the VM
+
+  ```
+  ./scripts/vault/snapshot.sh
+  ```
+
+- (you) restore test passed, 8 of 8 secrets identical
+
+  ```
+  ./scripts/vault/restore-test.sh
+  ```

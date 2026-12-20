@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-11. The plan lives in GitLab (milestones, work items) and is
+Last updated: 2026-12-19. The plan lives in GitLab (milestones, work items) and is
 generated from `scripts/gitlab/plan.json`. What has already happened is in
 `docs/history/` (changelog, commands, one page per step). This page answers two
 questions: where are we, and what comes next.
@@ -13,7 +13,7 @@ questions: where are we, and what comes next.
 | 02 Nexus | A fresh build downloads through Nexus | v0.2.0 | Done |
 | 03 Code fixes and tests | Services build and tests pass | v0.3.0 | Almost: one work item open (mobile fixes) |
 | 04 Runner and pipeline | A commit builds and pushes images | v0.4.0 | Done, tagged |
-| 05 Helm and Vault | The cluster runs with no secrets in Git | v0.5.0 | Not started |
+| 05 Helm and Vault | The cluster runs with no secrets in Git | v0.5.0 | Done, tagged |
 | 06 Liquibase | An empty database is created automatically | v0.6.0 | Not started |
 | 07 Service split and login | Register, add a vehicle and log a service all work | v0.7.0 | Not started |
 | 08 Ceph and file service | A receipt photo uploads and downloads | v0.8.0 | Not started |
@@ -63,16 +63,15 @@ Both GitLab and GitHub now carry the same work items, comments, tags (v0.1.0 at
 - Deploy jobs wait for a cluster context, so `main` is green before step 5.
 - Work items #26 to #30 on GitLab record the problems fixed on the way.
 
-### Step 5, Helm and Vault (milestone 05)
-Nexus already has `helm-hosted`, `helm-hashicorp-proxy` and `helm-gitlab-proxy`.
-- Re-install the runner from `helm-gitlab-proxy` (the step 4 plan item that was
-  done from `charts.gitlab.io`).
-- A Helm chart per service, published to `helm-hosted`, replacing the Kustomize
-  overlays in `k8s/`.
-- Choose an ingress or Gateway API controller.
-- Move secrets into Vault or OpenBao (chart via `helm-hashicorp-proxy`): choose one,
-  deliver secrets to pods, write down unseal and backup.
-- Replace the deploy jobs with a Helm-based deploy.
+### Step 5, Helm and Vault (milestone 05): done, v0.5.0
+- Three charts (`car-service` for each service, `car-infra`, `car-vault-sync`), published to the Nexus Helm
+  repository; staging and production in separate namespaces with their own Gateway, databases and Vault paths.
+- Gateway API with Envoy Gateway v1.10.1 instead of an Ingress.
+- Vault 2.0.3 in the cluster; the Vault Secrets Operator writes the Kubernetes Secrets; no secrets in Git.
+- The pipeline deploys with Helm: staging automatically, production by a click.
+- Vault snapshots with a restore that was tested (`docs/VAULT.md`).
+- Still to do from this step: Vault needs unsealing by hand after every restart; no automatic snapshots;
+  MinIO and the old Kustomize files remain until step 8.
 
 ### Step 6, Liquibase (milestone 06)
 - Changelogs for every database, PostgreSQL driver from Nexus, run as a Helm job.

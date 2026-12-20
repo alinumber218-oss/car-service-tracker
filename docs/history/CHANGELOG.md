@@ -2,7 +2,7 @@
 
 Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
 
-## 05 Helm and Vault - in progress
+## 05 Helm and Vault - v0.5.0
 
 ### Added
 
@@ -13,6 +13,9 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S05-05** Vault runs in the cluster: Vault is initialized, unsealed and configured; one Vault serves both environments with separate paths, policies and roles.
 - **S05-06** Staging secrets come from Vault: Staging Secrets are managed by the operator from Vault, values unchanged. Production and Raft snapshot backups are still to do.
 - **S05-07** Production runs from Helm and Vault: Production works end to end, separate from staging.
+- **S05-08** Charts are packaged and published to Nexus: package:charts and publish:charts pass; the three charts are in helm-hosted.
+- **S05-09** The pipeline deploys with Helm: deploy-staging and deploy-production both ran from the pipeline and worked.
+- **S05-10** Vault backups, with a restore that was tested: A snapshot plus init.json brings every secret back; backups are manual and Vault must be unsealed by hand after each restart.
 
 ## 04 Runner and pipeline - v0.4.0
 

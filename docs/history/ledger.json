@@ -24,6 +24,14 @@
       "prerelease": false,
       "title": "Runner and pipeline",
       "note": "The Kubernetes runner runs the pipeline on main (lint, test, build, scan) with every image pulled through Nexus and pinned by digest. Deploy jobs wait for a cluster context (step 5). v0.3.0 is still waiting for the mobile work item."
+    },
+    {
+      "tag": "v0.5.0",
+      "milestone": "05 Helm and Vault",
+      "ref": "main",
+      "prerelease": false,
+      "title": "Helm and Vault",
+      "note": "Charts for the services, PostgreSQL/RabbitMQ and the Vault sync, published to Nexus; staging and production run separately behind Gateway API; secrets live in Vault and reach the pods through the Vault Secrets Operator; the pipeline deploys with Helm (staging automatic, production manual); Vault snapshots with a tested restore."
     }
   ],
   "entries": [
@@ -833,7 +841,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Create Helm charts and publish them to Nexus",
-      "done": false,
+      "done": true,
       "title": "Helm chart for the services, per environment",
       "summary": "One reusable chart, charts/car-service, installed once per service and environment (auth-service, core-service; staging and production in separate namespaces), with values in deploy/<service>/. It renders a Deployment, Service, ConfigMap, ServiceAccount, a pre-install/pre-upgrade migration hook and a Gateway API HTTPRoute; secrets are read from an existing Secret, never held in the chart. RABBITMQ_URL moved from the ConfigMap into the Secret, CORS_ORIGIN is the environment hostname, and containers run as uid 1000 with a read-only root filesystem.",
       "why": "Replace the Kustomize files with per-environment Helm releases, ready for Gateway API and Vault.",
@@ -863,7 +871,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Create Helm charts and publish them to Nexus",
-      "done": false,
+      "done": true,
       "title": "Gateway API with Envoy Gateway",
       "summary": "Envoy Gateway v1.10.1 (chart gateway-helm-v1.10.1, controller image from the Nexus Docker group) implements the Gateway API. One GatewayClass eg, an EnvoyProxy settings object (proxy image from Nexus, ClusterIP service because Docker Desktop has no load balancer) and one Gateway car-tracker-gateway per environment namespace, which accepts routes only from its own namespace. Chosen from the project's compatibility matrix: v1.10 supports Kubernetes 1.34 to 1.37 and the cluster runs 1.36.4.",
       "why": "The services are exposed through HTTPRoute objects instead of an Ingress.",
@@ -898,7 +906,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Create Helm charts and publish them to Nexus",
-      "done": false,
+      "done": true,
       "title": "Infrastructure chart and environment bootstrap",
       "summary": "charts/car-infra installs PostgreSQL and RabbitMQ in an environment's namespace. PostgreSQL now has a login role per service (auth_svc for the auth database, core_svc for vehicle and servicelog) instead of one shared all-powerful user, with passwords from a Secret. MinIO and the reminder and notification databases are left out until those services exist (Ceph in step 8). scripts/helm/create-env-secrets.sh creates the four Secrets with matching random passwords until Vault replaces it, and docs/ENVIRONMENTS.md lists the order to bring an environment up.",
       "why": "Each environment needs its own database and message broker, with no shared credentials.",
@@ -932,7 +940,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Create Helm charts and publish them to Nexus",
-      "done": false,
+      "done": true,
       "title": "Staging runs from the Helm charts",
       "summary": "The staging namespace runs entirely from the charts: car-infra (PostgreSQL with a role per service, RabbitMQ), then auth-service and core-service with their migration hooks, behind the staging Gateway. scripts/helm/smoke-test.sh goes through the Gateway: it registers a user, logs in, creates a vehicle in core-service with the token auth-service issued, lists it and checks that a request without a token gets 401. All checks pass.",
       "why": "Prove the charts, the Gateway API route, the per-service database roles and the shared JWT secret work together before Vault and production.",
@@ -974,7 +982,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Move secrets into Vault",
-      "done": false,
+      "done": true,
       "title": "Vault runs in the cluster",
       "summary": "Vault 2.0.3 (chart hashicorp/vault 0.34.0 from the Nexus proxy, image from the Nexus Docker group) in the namespace vault, one server with Raft storage on a volume. scripts/vault/init.sh initializes it once and saves the five unseal keys and the root token to ~/.car-tracker-vault/init.json outside the repository; unseal.sh opens it after a restart. configure.sh creates a version-2 key-value store at kv/, a read-only policy per environment, and Kubernetes authentication with a role per environment that only the vault-secrets-sync service account of that environment's namespace can use, with the audience vault. check-isolation.sh proves it: staging can read kv/staging but not kv/production, the other way round, and production's service account cannot use the staging role.",
       "why": "Passwords and keys must not live only in Kubernetes Secrets created by hand.",
@@ -1021,7 +1029,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Move secrets into Vault",
-      "done": false,
+      "done": true,
       "title": "Staging secrets come from Vault",
       "summary": "The Vault Secrets Operator 2.0.0 (chart from the Nexus proxy) syncs kv/staging/<name> into the four Kubernetes Secrets the charts already read (postgres-credentials, rabbitmq-credentials, auth-service-secrets, core-service-secrets); the charts did not change. charts/car-vault-sync defines the connection, the login (role staging, service account vault-secrets-sync, audience vault) and one VaultStaticSecret per Secret. scripts/vault/import-from-k8s.sh copied the existing values into Vault unchanged, so the running database kept working: the fingerprints of all four Secrets were identical before the import and after the sync. scripts/vault/seed-env.sh creates a new environment's secrets in Vault with matching random passwords.",
       "why": "Vault becomes the source of truth for secrets; changes there reach the cluster without touching the charts.",
@@ -1063,7 +1071,7 @@
       "milestone": "05 Helm and Vault",
       "type": "feature",
       "issue": "Create Helm charts and publish them to Nexus",
-      "done": false,
+      "done": true,
       "title": "Production runs from Helm and Vault",
       "summary": "The production namespace was brought up Vault-first: scripts/vault/seed-env.sh created kv/production/* with random matching passwords, charts/car-vault-sync wrote them into the namespace as the four Secrets, then the infra chart (PostgreSQL with a role per service, RabbitMQ) and auth-service and core-service (3 replicas each) were installed from the charts. The smoke test passes through the production Gateway: register, log in, create and list a vehicle with the token auth-service issued, and a request without a token gets 401.",
       "why": "Prove the whole chain on a fresh environment with no Secrets created by hand.",
@@ -1089,6 +1097,110 @@
         "The registry pull token could not be created at first: GITLAB_TOKEN held a wrong token (401) until it was set again."
       ],
       "result": "Production works end to end, separate from staging."
+    },
+    {
+      "id": "S05-08",
+      "date": "2026-12-17",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "feature",
+      "issue": "Create Helm charts and publish them to Nexus",
+      "done": true,
+      "title": "Charts are packaged and published to Nexus",
+      "summary": "package:charts packages car-service, car-infra and car-vault-sync with helm, and publish:charts uploads them to the Nexus Helm repository helm-hosted with the publisher account (masked CI variable NEXUS_PUBLISHER_PASSWORD). A version is uploaded once: raise version in Chart.yaml to publish a change. The job reports the HTTP code of every request, stops at the first 401, 403 or 429 and may fail without blocking the deploy jobs, which use the charts in the repository. All three charts at 0.1.0 are in Nexus.",
+      "why": "Charts should be available from the same place as the packages and images.",
+      "files": [
+        ".gitlab-ci.yml",
+        "scripts/nexus/reset-publisher-password.sh",
+        "scripts/ci/pin-digests.py"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "python3 scripts/ci/pin-digests.py --apply",
+          "note": "pins for node, python, postgres, helm and curl images"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/nexus/reset-publisher-password.sh",
+          "note": "new random publisher password in Nexus and GitLab"
+        }
+      ],
+      "problems": [
+        "The publisher password was typed once at creation and never stored; it had to be reset.",
+        "Nexus answered 429 (too many failed logins) after diagnostic requests with an empty password; the first version of the job tried every chart and said nothing about the status, so it failed silently with exit code 22. It now prints the codes and stops at the first refusal.",
+        "New digest pins pulled through Nexus timed out until the layers were cached by pulling them once from the Mac."
+      ],
+      "result": "package:charts and publish:charts pass; the three charts are in helm-hosted."
+    },
+    {
+      "id": "S05-09",
+      "date": "2026-12-17",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "feature",
+      "issue": "Create Helm charts and publish them to Nexus",
+      "done": true,
+      "title": "The pipeline deploys with Helm",
+      "summary": "The kubectl deploy jobs (which never ran: they waited for a cluster context variable) are replaced by Helm: deploy-staging runs on main after the scans, deploy-production is a manual job. Both run helm upgrade --install for auth-service and core-service from the commit's own charts, with image.tag set to the commit's short id and a rollback if the migration hook or the rollout fails. scripts/deploy/setup-deployer.sh creates, per environment, a service account ci-deployer with a Role in that namespace only and stores its kubeconfig as the protected, environment-scoped file variable KUBECONFIG_DEPLOY; main is a protected branch. Infrastructure, Vault sync and Gateways stay manual.",
+      "why": "A commit on main should reach staging without hand-typed helm commands, and production should need a click.",
+      "files": [
+        ".gitlab-ci.yml",
+        "scripts/deploy/setup-deployer.sh",
+        "docs/DEPLOY.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/deploy/setup-deployer.sh staging",
+          "note": "six permission checks pass"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/deploy/setup-deployer.sh production",
+          "note": "six permission checks pass"
+        }
+      ],
+      "problems": [
+        "A failing publish job stopped the deploy stage after it; publish:charts may now fail without blocking."
+      ],
+      "result": "deploy-staging and deploy-production both ran from the pipeline and worked."
+    },
+    {
+      "id": "S05-10",
+      "date": "2026-12-19",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "feature",
+      "issue": "Move secrets into Vault",
+      "done": true,
+      "title": "Vault backups, with a restore that was tested",
+      "summary": "scripts/vault/snapshot.sh saves a Raft snapshot with a checksum to the Mac and to the VM over a dedicated ssh key (alias ali-devops-vm: the name ali-devops goes to GitLab's ssh on port 2222). lib-transfer.sh verifies every copy in or out of a pod with sha256 and falls back to base64 and kubectl cp. restore-test.sh restores a fresh snapshot into a throwaway second Vault, unseals it with the original keys from init.json and compares all eight staging and production secrets with the live Vault by fingerprint: all identical. init.json must be kept elsewhere, never next to the snapshots.",
+      "why": "Vault's data lives in a Docker Desktop volume that a cluster reset would remove.",
+      "files": [
+        "scripts/vault/snapshot.sh",
+        "scripts/vault/lib-transfer.sh",
+        "scripts/vault/restore-test.sh",
+        "docs/VAULT.md"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/snapshot.sh",
+          "note": "snapshot on the Mac and the VM"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/restore-test.sh",
+          "note": "restore test passed, 8 of 8 secrets identical"
+        }
+      ],
+      "problems": [
+        "The first restore test failed with 'unexpected EOF': the snapshot arrived incomplete in the test Vault, because kubectl exec can cut a binary stream short. Copies are now verified by checksum.",
+        "Two scripts misread 'vault status' (exit code 2 while sealed) and could never see a sealed Vault; fixed and tested for sealed, open and unreachable.",
+        "ssh to ali-devops reached GitLab's ssh (port 2222), which only takes keys; the VM needed its own alias and key."
+      ],
+      "result": "A snapshot plus init.json brings every secret back; backups are manual and Vault must be unsealed by hand after each restart."
     }
   ]
 }
