@@ -1,0 +1,5 @@
+# Temporary, reviewed 2026-12-19. busybox heap overflow in "wget" FTP resume (CVE-2026-124747),
+# fixed in busybox 1.38.0-r12. The service images never run busybox wget (the container runs only node)
+# and the pinned node:24-alpine base does not contain the fix yet.
+# Remove this entry as soon as a newer base image is pinned.
+CVE-2026-124747 exp:2027-01-02
