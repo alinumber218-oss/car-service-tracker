@@ -20,6 +20,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 ### Changed
 
 - **S05-11** Runner chart comes from the Nexus proxy: Runner chart source is Nexus.
+- **S05-12** Temporary Trivy exception for a busybox finding: Pipeline green with a dated exception.
 
 ## 04 Runner and pipeline - v0.4.0
 
