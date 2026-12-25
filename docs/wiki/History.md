@@ -416,6 +416,20 @@ The scan failed on CVE-2026-124747 (busybox wget FTP resume, HIGH, fixed in busy
 
 **Result:** Pipeline green with a dated exception.
 
+### S05-13 Temporary Trivy exception for a busybox finding
+
+*2026-12-20 · Changed · milestone 05 Helm and Vault*
+
+The scan failed on CVE-2026-124747 (busybox wget FTP resume, HIGH, fixed in busybox 1.38.0-r12) in the pinned node:24-alpine base image, which had no newer build. .trivyignore carries it until 2027-01-02, with the reason; the containers run only node, never busybox wget. Remove the entry when a patched base image is pinned.
+
+**Why:** 
+
+**Problems and fixes**
+
+- The base image is rebuilt upstream on its own schedule, so a new finding can appear without any commit of ours.
+
+**Result:** Pipeline green with a dated exception.
+
 ## 04 Runner and pipeline (v0.4.0)
 
 ### S04-01 Pipeline rewritten and validated by GitLab

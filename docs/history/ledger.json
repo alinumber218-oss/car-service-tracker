@@ -1241,6 +1241,24 @@
         "The base image is rebuilt upstream on its own schedule, so a new finding can appear without any commit of ours."
       ],
       "result": "Pipeline green with a dated exception."
+    },
+    {
+      "id": "S05-13",
+      "date": "2026-12-20",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "chore",
+      "issue": null,
+      "done": false,
+      "title": "Temporary Trivy exception for a busybox finding",
+      "summary": "The scan failed on CVE-2026-124747 (busybox wget FTP resume, HIGH, fixed in busybox 1.38.0-r12) in the pinned node:24-alpine base image, which had no newer build. .trivyignore carries it until 2027-01-02, with the reason; the containers run only node, never busybox wget. Remove the entry when a patched base image is pinned.",
+      "why": "",
+      "files": [],
+      "commands": [],
+      "problems": [
+        "The base image is rebuilt upstream on its own schedule, so a new finding can appear without any commit of ours."
+      ],
+      "result": "Pipeline green with a dated exception."
     }
   ]
 }
