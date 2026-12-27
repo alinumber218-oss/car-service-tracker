@@ -23,3 +23,11 @@ route:
   paths:
     - /vehicles
     - /service-logs
+
+# Database migrations: this service's Liquibase image (built by the pipeline, same tag as the service)
+migrate:
+  image:
+    repository: ali-devops:5050/mygroup/car-service/core-service-migrations
+  args:
+    - "VEHICLE_DATABASE_URL:vehicle"
+    - "SERVICELOG_DATABASE_URL:servicelog"

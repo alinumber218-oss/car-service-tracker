@@ -1,8 +1,13 @@
 {{- if .Values.migrate.enabled }}
-# Runs the database migrations before the new version starts. It only needs the
-# Secret (database URLs), which must already exist: a Helm "pre" hook runs before the
-# chart's other objects, so the ConfigMap and ServiceAccount do not exist yet on a
-# first install.
+{{- $liquibase := ne (toString .Values.migrate.image.repository) "" }}
+{{- $uid := .Values.podSecurityContext.runAsUser }}
+{{- if $liquibase }}{{- $uid = .Values.migrate.runAsUser }}{{- end }}
+# Runs the database migrations before the new version starts: the service's Liquibase image
+# (migrate.image.repository, same tag as the service) or, if that is empty, the old Node runner. It
+# only needs the Secret (database URLs), which must already exist: a Helm "pre" hook runs before the
+# chart's other objects, so the ConfigMap and ServiceAccount do not exist yet on a first install.
+# The finished Job is kept until the next deploy so that its log can be read:
+#   kubectl -n <namespace> logs job/<service>-migrate
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -12,9 +17,9 @@ metadata:
   annotations:
     "helm.sh/hook": pre-install,pre-upgrade
     "helm.sh/hook-weight": "-5"
-    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-delete-policy": before-hook-creation
 spec:
-  backoffLimit: 3
+  backoffLimit: 2
   template:
     metadata:
       labels:
@@ -28,18 +33,33 @@ spec:
       {{- end }}
       automountServiceAccountToken: false
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        runAsNonRoot: true
+        runAsUser: {{ $uid }}
+        runAsGroup: {{ $uid }}
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: migrate
+          {{- if $liquibase }}
+          image: "{{ .Values.migrate.image.repository }}:{{ required "image.tag is required: pass --set image.tag=<commit sha>" .Values.image.tag }}"
+          args:
+            {{- toYaml .Values.migrate.args | nindent 12 }}
+          {{- else }}
           image: {{ include "car-service.image" . | quote }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             {{- toYaml .Values.migrate.command | nindent 12 }}
+          {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: {{ not $liquibase }}
+            capabilities:
+              drop: ["ALL"]
           envFrom:
             - secretRef:
                 name: {{ include "car-service.secretName" . }}
+          resources:
+            {{- toYaml .Values.migrate.resources | nindent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

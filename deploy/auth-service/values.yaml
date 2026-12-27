@@ -23,3 +23,10 @@ route:
     - name: car-tracker-gateway
   paths:
     - /auth
+
+# Database migrations: this service's Liquibase image (built by the pipeline, same tag as the service)
+migrate:
+  image:
+    repository: ali-devops:5050/mygroup/car-service/auth-service-migrations
+  args:
+    - "DATABASE_URL:."

@@ -29,7 +29,21 @@ secret:
 
 migrate:
   enabled: true
+  # Liquibase (db/liquibase): a separate image per service, with the same tag as the service. args are
+  # VARIABLE:folder pairs for db/liquibase/run-migrations.sh. The image runs as the user "liquibase" (uid 1001).
+  image:
+    repository: ""      # empty: run the old Node runner below from the service image instead
+  args: []
+  runAsUser: 1001
+  # The old runner: only used while image.repository is empty
   command: ["node", "dist/db/migrate.js"]
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 768Mi
 
 probes:
   path: /health
