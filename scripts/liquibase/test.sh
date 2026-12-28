@@ -23,7 +23,13 @@ echo "--- 1. build the migration images and load them into the nodes"
 sh scripts/liquibase/fetch-driver.sh || { echo "FAIL  the driver could not be fetched"; exit 1; }
 for svc in auth-service core-service; do
   img="car-migrations-${svc%-service}:test"
-  if docker build -q -f db/liquibase/Dockerfile --build-arg SERVICE="$svc" --build-arg LIQUIBASE_IMAGE="${LIQUIBASE_IMAGE:-ali-devops:8081/docker-group/liquibase/liquibase}" --build-arg LIQUIBASE_TAG="$LIQUIBASE_TAG" \ -t "$img" . >/dev/null; then
+  if docker build -q \
+    -f db/liquibase/Dockerfile \
+    --build-arg SERVICE="$svc" \
+    --build-arg LIQUIBASE_IMAGE="${LIQUIBASE_IMAGE:-ali-devops:8081/docker-group/liquibase/liquibase}" \
+    --build-arg LIQUIBASE_TAG="$LIQUIBASE_TAG" \
+    -t "$img" \
+    . >/dev/null; then
     ok "built $img"
   else
     bad "building $img failed (run the same docker build without -q to see why)"; exit 1
