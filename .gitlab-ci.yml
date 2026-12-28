@@ -430,14 +430,11 @@ publish:charts:
   - for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
   - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   - set -a && . ./db/liquibase/versions.env && set +a
-  - docker pull "$NODE_IMAGE"
-  - docker tag "$NODE_IMAGE" "${NODE_IMAGE%@*}"
+  - sh scripts/liquibase/fetch-driver.sh
   - docker pull "$LIQUIBASE_IMAGE:$LIQUIBASE_TAG"
   - docker build
       -f db/liquibase/Dockerfile
-      --build-arg BASE_REGISTRY="$NEXUS_DOCKER_PROXY_HOST"
       --build-arg LIQUIBASE_IMAGE --build-arg LIQUIBASE_TAG
-      --build-arg PGJDBC_VERSION --build-arg PGJDBC_SHA256
       --build-arg SERVICE="$SERVICE"
       -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" .
   - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"

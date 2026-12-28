@@ -27,3 +27,6 @@ __pycache__/
 # downloaded Helm charts
 gateway-helm/
 gateway-helm-*.tgz
+
+# downloaded by scripts/liquibase/fetch-driver.sh
+db/liquibase/driver/

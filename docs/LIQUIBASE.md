@@ -10,7 +10,7 @@ schema change after the first one can be applied exactly once. **Sub-step 6a: wr
 |---|---|
 | Where it runs | A separate image per service (`car-migrations-<service>`), not the service image: the service images stay small and contain no Java |
 | Edition and version | Liquibase Community 5.x, the vendor's Docker image `liquibase/liquibase` (alpine variant), through the Nexus Docker group (`ali-devops:8081/docker-group/liquibase/liquibase`; it is not available as `library/liquibase`) |
-| Driver | Liquibase 5 ships no database drivers. The PostgreSQL JDBC driver is fetched through the Nexus Maven proxy while building the image and checked against a pinned SHA-256 |
+| Driver | Liquibase 5 ships no database drivers. The PostgreSQL JDBC driver is fetched through the Nexus Maven proxy by `scripts/liquibase/fetch-driver.sh` before the build (checked against a pinned SHA-256), so the image build itself needs no network |
 | Changelogs | Formatted SQL, one folder per database, next to the service: `services/<service>/db/changelog/` |
 | Existing databases | No baseline step: the `001` SQL is written to be repeatable (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), so the first Liquibase run applies it harmlessly and records it |
 | Credentials | The services' existing URLs (`DATABASE_URL`, `VEHICLE_DATABASE_URL`, `SERVICELOG_DATABASE_URL`) from the same Secrets; the wrapper splits them into what Liquibase needs |
@@ -31,6 +31,7 @@ services/core-service/db/changelog/servicelog/   changelog.xml, 001-init.sql
 db/liquibase/Dockerfile                    the migration image (build from the repository root)
 db/liquibase/run-migrations.sh             splits the URLs, runs "liquibase update" per database
 db/liquibase/versions.env                  image tag, driver version and checksum (pin-versions.sh)
+scripts/liquibase/fetch-driver.sh          downloads and verifies the driver into db/liquibase/driver/ (not committed)
 scripts/liquibase/pin-versions.sh          chooses and pins those versions through Nexus
 scripts/liquibase/test.sh                  tries it all in a throwaway PostgreSQL
 ```
