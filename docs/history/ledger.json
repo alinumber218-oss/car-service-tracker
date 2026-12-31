@@ -1548,6 +1548,39 @@
       ],
       "problems": [],
       "result": "No flag is in use yet."
+    },
+    {
+      "id": "S07-01",
+      "date": "2026-12-30",
+      "step": "07",
+      "milestone": "07 Service split and login",
+      "type": "feature",
+      "issue": "Rotate refresh tokens, add logout and rate limiting",
+      "done": true,
+      "title": "Rotate refresh tokens, add logout and rate limiting",
+      "summary": "Each refresh token now works once and /auth/refresh returns a new pair. Replaying a retired token after 30 seconds ends all sessions of that user. Added POST /auth/logout and /auth/logout-all, and in-memory rate limits per pod (register/login per address, failed logins per e-mail, refresh per address). The mobile app stores the new refresh token and tells the server on logout. The smoke test now covers refresh and logout, and a smoke:staging job runs it after every staging deploy.",
+      "why": "A stolen refresh token used to stay valid for 30 days, and there was no logout or brute-force protection.",
+      "files": [
+        "services/auth-service/src/routes/auth.ts",
+        "services/auth-service/src/rateLimits.ts",
+        "mobile/src/services/api.ts",
+        "scripts/helm/smoke-test.sh",
+        ".gitlab-ci.yml"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/test.sh",
+          "note": "auth 43 and core 59 tests pass"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/helm/smoke-test.sh production",
+          "note": "all checks passed, including refresh and logout"
+        }
+      ],
+      "problems": [],
+      "result": "Staging and production pass the smoke test; smoke:staging added to the pipeline"
     }
   ]
 }

@@ -2,6 +2,40 @@
 
 What changed, why, and which commands were run. The full text is in `docs/history/` in the repository.
 
+## 07 Service split and login (in progress)
+
+### S07-01 Rotate refresh tokens, add logout and rate limiting
+
+*2026-12-30 · Added · milestone 07 Service split and login · work item: Rotate refresh tokens, add logout and rate limiting*
+
+Each refresh token now works once and /auth/refresh returns a new pair. Replaying a retired token after 30 seconds ends all sessions of that user. Added POST /auth/logout and /auth/logout-all, and in-memory rate limits per pod (register/login per address, failed logins per e-mail, refresh per address). The mobile app stores the new refresh token and tells the server on logout. The smoke test now covers refresh and logout, and a smoke:staging job runs it after every staging deploy.
+
+**Why:** A stolen refresh token used to stay valid for 30 days, and there was no logout or brute-force protection.
+
+**Files**
+
+- `services/auth-service/src/routes/auth.ts`
+- `services/auth-service/src/rateLimits.ts`
+- `mobile/src/services/api.ts`
+- `scripts/helm/smoke-test.sh`
+- `.gitlab-ci.yml`
+
+**Commands**
+
+you ran: auth 43 and core 59 tests pass
+
+```
+./scripts/test.sh
+```
+
+you ran: all checks passed, including refresh and logout
+
+```
+./scripts/helm/smoke-test.sh production
+```
+
+**Result:** Staging and production pass the smoke test; smoke:staging added to the pipeline
+
 ## 06 Liquibase (v0.6.0)
 
 ### S06-01 Liquibase changelogs for all three databases

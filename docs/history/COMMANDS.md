@@ -559,3 +559,17 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   npm test --workspace=auth-service --workspace=core-service
   ```
+
+## S07-01 Rotate refresh tokens, add logout and rate limiting
+
+- (you) auth 43 and core 59 tests pass
+
+  ```
+  ./scripts/test.sh
+  ```
+
+- (you) all checks passed, including refresh and logout
+
+  ```
+  ./scripts/helm/smoke-test.sh production
+  ```
