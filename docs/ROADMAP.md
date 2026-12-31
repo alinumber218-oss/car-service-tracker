@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-19. The plan lives in GitLab (milestones, work items) and is
+Last updated: 2026-12-30. The plan lives in GitLab (milestones, work items) and is
 generated from `scripts/gitlab/plan.json`. What has already happened is in
 `docs/history/` (changelog, commands, one page per step). This page answers two
 questions: where are we, and what comes next.
@@ -14,7 +14,7 @@ questions: where are we, and what comes next.
 | 03 Code fixes and tests | Services build and tests pass | v0.3.0 | Almost: one work item open (mobile fixes) |
 | 04 Runner and pipeline | A commit builds and pushes images | v0.4.0 | Done, tagged |
 | 05 Helm and Vault | The cluster runs with no secrets in Git | v0.5.0 | Done, tagged |
-| 06 Liquibase | An empty database is created automatically | v0.6.0 | Not started |
+| 06 Liquibase | An empty database is created automatically | v0.6.0 | Done, tagged |
 | 07 Service split and login | Register, add a vehicle and log a service all work | v0.7.0 | Not started |
 | 08 Ceph and file service | A receipt photo uploads and downloads | v0.8.0 | Not started |
 | 09 Mobile on real phones | The app works on Android and iOS phones | v0.9.0 | Not started |
@@ -73,8 +73,16 @@ Both GitLab and GitHub now carry the same work items, comments, tags (v0.1.0 at
 - Still to do from this step: Vault needs unsealing by hand after every restart; no automatic snapshots;
   MinIO and the old Kustomize files remain until step 8.
 
-### Step 6, Liquibase (milestone 06)
-- Changelogs for every database, PostgreSQL driver from Nexus, run as a Helm job.
+### Step 6, Liquibase (milestone 06): done, v0.6.0
+- Formatted-SQL changelogs for all three databases (auth, vehicle, servicelog); databases made by the old runner are adopted without changes.
+- One small migration image per service on the vendor Liquibase image (all pulled through Nexus); the PostgreSQL
+  driver comes from the Nexus Maven proxy, checksum-pinned, fetched before the build (`scripts/liquibase/fetch-driver.sh`).
+- Runs as a Helm pre-upgrade hook in the same chart as the service (chart 0.2.x); finished jobs are kept for their logs.
+- `scripts/liquibase/test.sh` proves: empty database, repeat run, adoption of an old database.
+- The old Node runner and its SQL are gone (`scripts/migrate.sh` now runs the same images for docker-compose).
+- Also fixed on the way: image tags made only of digits were read by Helm as numbers (chart 0.2.1, `--set-string`).
+- Still to do: production gets this on the next manual `deploy-production`; the Trivy exception for busybox
+  (`.trivyignore`) expires 2027-01-30 and must be removed when the vendor image is rebuilt.
 
 ### Step 7, service split and login (milestone 07)
 - Split vehicle and service-log into separate services, with a defined ownership

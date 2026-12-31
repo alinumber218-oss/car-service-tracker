@@ -2,6 +2,22 @@
 
 Generated from `docs/history/ledger.json` by `scripts/history/history.py render`. Do not edit by hand.
 
+## 06 Liquibase - v0.6.0
+
+### Added
+
+- **S06-01** Liquibase changelogs for all three databases: Three databases, one changeset each.
+- **S06-02** Migrations run from a Liquibase image as a Helm hook: Staging ran the hook on both services: 'Database is up to date', one recorded changeset per database.
+
+### Changed
+
+- **S06-03** Scanning the migration images: Migration image scans pass; the Java database is cached for the scans.
+- **S06-05** The custom migration runner is removed: deploy-staging passes after the removal; Liquibase is the only migration path.
+
+### Fixed
+
+- **S06-04** Image tags made of digits broke the deploy: deploy-staging passes with chart 0.2.1.
+
 ## 05 Helm and Vault - v0.5.0
 
 ### Added

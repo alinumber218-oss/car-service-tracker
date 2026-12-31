@@ -477,3 +477,39 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   helm upgrade gitlab-runner from the helm-gitlab-proxy repository
   ```
+
+## S06-02 Migrations run from a Liquibase image as a Helm hook
+
+- (you) empty database, repeat run and adoption of an old database all pass
+
+  ```
+  ./scripts/liquibase/test.sh
+  ```
+
+- (you) all checks pass after the first Liquibase deploy
+
+  ```
+  ./scripts/helm/smoke-test.sh staging
+  ```
+
+## S06-03 Scanning the migration images
+
+- (you) Java database on every node
+
+  ```
+  ./scripts/trivy/seed-java-db.sh
+  ```
+
+## S06-05 The custom migration runner is removed
+
+- (you) old runner, SQL, npm script and Dockerfile step removed
+
+  ```
+  python3 remove-old-runner.py
+  ```
+
+- (you) 9 and 32 tests pass; integration suites skipped without TEST_DATABASE_URL
+
+  ```
+  npm test --workspace=auth-service --workspace=core-service
+  ```
