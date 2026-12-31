@@ -36,6 +36,37 @@ you ran: all checks passed, including refresh and logout
 
 **Result:** Staging and production pass the smoke test; smoke:staging added to the pipeline
 
+### S07-02 Split vehicle and service-log services
+
+*2026-12-31 · Added · milestone 07 Service split and login · work item: Split vehicle and service-log services*
+
+core-service is now two services: vehicle-service (/vehicles, GET /vehicles/:id/ownership) and service-log-service (/service-logs). The service-log-service asks the vehicle-service who owns a vehicle, passing on the user's token, and answers 503 if it gets no answer. Each has its own Helm release, migration image, Vault path and pipeline jobs. The deploy job removed the old core-service release after the new ones were healthy.
+
+**Why:** One service owned two databases and read the vehicle tables directly. The split gives each service one database and one API, so the vehicle data can only be reached through its own service.
+
+**Files**
+
+- `libs/shared-types/src/ownership.ts`
+- `services/vehicle-service/src/routes/vehicles.ts`
+- `services/service-log-service/src/clients/vehicleClient.ts`
+- `.gitlab-ci.yml`
+
+**Commands**
+
+you ran: all checks passed, including service logs
+
+```
+./scripts/helm/smoke-test.sh staging
+```
+
+you ran: all checks passed, including service logs
+
+```
+./scripts/helm/smoke-test.sh production
+```
+
+**Result:** Staging and production run vehicle-service and service-log-service; core-service is removed
+
 ## 06 Liquibase (v0.6.0)
 
 ### S06-01 Liquibase changelogs for all three databases

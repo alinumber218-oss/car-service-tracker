@@ -573,3 +573,17 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/smoke-test.sh production
   ```
+
+## S07-02 Split vehicle and service-log services
+
+- (you) all checks passed, including service logs
+
+  ```
+  ./scripts/helm/smoke-test.sh staging
+  ```
+
+- (you) all checks passed, including service logs
+
+  ```
+  ./scripts/helm/smoke-test.sh production
+  ```
