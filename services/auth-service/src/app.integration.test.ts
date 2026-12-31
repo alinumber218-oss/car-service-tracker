@@ -15,7 +15,7 @@ suite('auth-service API (real PostgreSQL)', () => {
   let pool: typeof import('./db/pool').pool;
 
   beforeAll(async () => {
-    db = await createTestDatabase('ct_auth', path.join(__dirname, 'db/migrations'));
+    db = await createTestDatabase('ct_auth', path.join(__dirname, '..', 'db/changelog'));
 
     // The pool reads DATABASE_URL when ./db/pool is first loaded, so load the app only now.
     process.env.DATABASE_URL = db.url;

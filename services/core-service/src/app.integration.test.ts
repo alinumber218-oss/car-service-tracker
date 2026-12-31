@@ -25,8 +25,8 @@ suite('core-service API (real PostgreSQL)', () => {
   const asBob = { Authorization: '' };
 
   beforeAll(async () => {
-    vehicleDb = await createTestDatabase('ct_vehicle', path.join(__dirname, 'db/migrations/vehicle'));
-    serviceLogDb = await createTestDatabase('ct_servicelog', path.join(__dirname, 'db/migrations/servicelog'));
+    vehicleDb = await createTestDatabase('ct_vehicle', path.join(__dirname, '..', 'db/changelog/vehicle'));
+    serviceLogDb = await createTestDatabase('ct_servicelog', path.join(__dirname, '..', 'db/changelog/servicelog'));
 
     // The pools read these when ./db/pool is first loaded, so load the app only now.
     process.env.VEHICLE_DATABASE_URL = vehicleDb.url;

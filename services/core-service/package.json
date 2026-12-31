@@ -7,7 +7,6 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "migrate": "tsx src/db/migrate.ts",
     "lint": "eslint \"src/**/*.ts\"",
     "pretest": "npm --prefix ../../libs/shared-types run build",
     "test": "jest --coverage"

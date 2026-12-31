@@ -228,17 +228,17 @@ npm run lint   # runs eslint across every service workspace
 
 ## Database migrations
 
-Each service owns its own database(s) and ships plain `.sql` migration files
-under `src/db/migrations/`, run in filename order by a small custom runner
-(`src/db/migrate.ts`) — no external migration framework dependency for now.
-As the schema grows, consider swapping this for `node-pg-migrate` or Prisma
-Migrate.
+Schema changes are made with [Liquibase](https://www.liquibase.com/) (Community 5.x), one small image per
+service (`db/liquibase/Dockerfile`). Each service keeps its changelogs in `services/<service>/db/changelog/`
+as formatted-SQL files (`NNN-description.sql`, each starting with `--liquibase formatted sql` and a
+`--changeset car-tracker:<id>` line). Liquibase records what it has run in `databasechangelog`, so a file is
+never run twice and an edited, already-applied changeset is refused.
 
-To add a migration: drop a new `NNN_description.sql` file into the relevant
-`migrations/` folder (or `migrations/vehicle/` / `migrations/servicelog/` for
-Core Service) and re-run `./scripts/migrate.sh`.
+To add a migration: add a new `NNN-description.sql` file with its own changeset id and list it in that
+folder's `changelog.xml`. Never edit a changeset that has been applied anywhere.
 
----
+In Kubernetes the migration image runs as a Helm hook before every deploy. For docker-compose development
+run `./scripts/migrate.sh`. See `docs/LIQUIBASE.md`.
 
 ## Environment variables
 

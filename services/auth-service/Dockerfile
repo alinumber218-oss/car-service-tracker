@@ -29,9 +29,6 @@ COPY libs/shared-types libs/shared-types
 COPY services/auth-service services/auth-service
 RUN npm run build --workspace=@car-tracker/shared-types && \
     npm run build --workspace=auth-service
-# tsc only emits .ts - copy the raw .sql migrations next to compiled migrate.js
-RUN mkdir -p services/auth-service/dist/db/migrations && \
-    cp -r services/auth-service/src/db/migrations/. services/auth-service/dist/db/migrations/
 
 # ---- Production stage ----
 FROM ${BASE_REGISTRY}/node:${NODE_VERSION}-alpine AS production

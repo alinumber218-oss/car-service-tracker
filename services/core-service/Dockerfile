@@ -29,9 +29,6 @@ COPY libs/shared-types libs/shared-types
 COPY services/core-service services/core-service
 RUN npm run build --workspace=@car-tracker/shared-types && \
     npm run build --workspace=core-service
-# tsc only emits .ts - copy the raw .sql migrations next to compiled migrate.js
-RUN mkdir -p services/core-service/dist/db/migrations && \
-    cp -r services/core-service/src/db/migrations/. services/core-service/dist/db/migrations/
 
 # ---- Production stage ----
 FROM ${BASE_REGISTRY}/node:${NODE_VERSION}-alpine AS production
