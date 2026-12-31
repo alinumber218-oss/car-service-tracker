@@ -10,6 +10,7 @@ stages:
   - scan
   - publish
   - deploy-staging
+  - smoke-staging
   - deploy-production
 
 variables:
@@ -344,6 +345,26 @@ deploy-staging:
     DEPLOY_ENV: staging
   environment:
     name: staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
+
+# ---------------------------------------------------------------------------
+# Smoke test of staging, right after the deploy: register, log in, create a vehicle, refresh,
+# log out - all through the Gateway. The job runs inside the cluster, so it calls the Gateway proxy
+# service by its in-cluster name (no kubectl, no extra rights). If the Gateway of staging is ever
+# recreated, its service gets a new name: kubectl -n envoy-gateway-system get svc | grep staging
+# Needs curl in the image; if HELM_IMAGE does not have it, point "image" at one that does.
+# ---------------------------------------------------------------------------
+smoke:staging:
+  stage: smoke-staging
+  image:
+    name: $HELM_IMAGE
+    entrypoint: [""]
+  variables:
+    GATEWAY_URL: "http://envoy-car-tracker-staging-car-tracker-gateway-312a306d.envoy-gateway-system.svc.cluster.local"
+  script:
+    - command -v curl >/dev/null || { echo "curl is missing in this image - set another image for smoke:staging"; exit 1; }
+    - sh scripts/helm/smoke-test.sh staging
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
 
