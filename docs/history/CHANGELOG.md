@@ -62,7 +62,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S04-07** Trivy scans pass: database cache and dependency fixes: scan:auth-service and scan:core-service pass.
 - **S04-09** Deploy jobs wait for a cluster context: main pipeline has no failing job.
 
-## 03 Code fixes and tests - in progress
+## 03 Code fixes and tests - v0.3.0
 
 ### Fixed
 
@@ -73,6 +73,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S03-05** Mileage updates are safe, validated; gateway no longer redirects POST: Behaviour changes to know about: DATE format, mileage cap. Check POST /vehicles through the gateway on the Mac.
 - **S03-09** core-service tests build shared-types first: core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%).
 - **S03-10** CI image really on Node 24: CI and Dockerfiles use the same Node major version.
+- **S03-11** Mobile app: safe error text, missing screens, login kept in the Keychain: Unit tests cover the error text, the token store and the refresh logic; a check on a real Android phone and an iPhone belongs to milestone 09.
 
 ### Tests
 

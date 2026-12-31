@@ -14,11 +14,9 @@ and `docs/history/steps/`. Do not copy details here: link to them.
 - Feature flags: a `features` map in the Helm values becomes `FEATURE_<NAME>` settings, and each service has an
   `isEnabled()` helper. See CONTRIBUTING.md.
 - CONTRIBUTING.md and this changelog.
+- Weekly image scan: a pipeline schedule (Mondays 10:00 Pacific) scans the images of main's newest commit against
+  a refreshed vulnerability database; scheduled pipelines never build or deploy.
 
-### Pending
-- Milestone 03 (`v0.3.0`) is waiting for one work item, the mobile app fixes. Its other changes (async error
-  handling, start-up configuration checks, RabbitMQ outage tolerance, mileage validation, Node 24 and the test
-  suites) are listed in docs/history/CHANGELOG.md.
 
 ## [0.6.0] - 2026-12-30
 
@@ -61,6 +59,25 @@ and `docs/history/steps/`. Do not copy details here: link to them.
 
 ### Fixed
 - Express and base-image vulnerabilities found by the first scans.
+
+## [0.3.0] - 2026-12-30
+
+Tagged when the last open work item (the mobile fixes) was done; `main` by then also contained milestones 04 to 06.
+
+### Fixed
+- Async errors no longer crash the services; configuration is checked at start-up; a RabbitMQ outage no longer
+  breaks requests; mileage updates are validated; the gateway no longer redirects POST requests.
+- Mobile: server error messages are shown as plain text (an object in a `<Text>` crashed the app), the vehicle list
+  handles load errors.
+
+### Added
+- Mobile: Register, Vehicle detail (with service history) and Add vehicle screens, and a Log out button.
+- Mobile: the refresh token is kept in the iOS Keychain / Android Keystore and the access token is renewed
+  automatically; the app opens on the vehicle list when the stored login is still valid.
+- Jest and supertest test suites, including integration tests against a real PostgreSQL.
+
+### Changed
+- Node 24 LTS in images and CI; bcryptjs instead of bcrypt.
 
 ## [0.2.0] - 2026-12
 

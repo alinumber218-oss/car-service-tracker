@@ -513,3 +513,17 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   npm test --workspace=auth-service --workspace=core-service
   ```
+
+## S03-11 Mobile app: safe error text, missing screens, login kept in the Keychain
+
+- (you) dependency added through Nexus
+
+  ```
+  npm install react-native-keychain@^9.2.2 (in mobile/)
+  ```
+
+- (you) 14 tests pass, no type errors, no lint findings
+
+  ```
+  npm test, npx tsc --noEmit, npm run lint (in mobile/)
+  ```

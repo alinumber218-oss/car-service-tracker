@@ -11,7 +11,7 @@ questions: where are we, and what comes next.
 |---|---|---|---|
 | 01 GitLab planning | The plan is visible in GitLab | v0.1.0 | Done |
 | 02 Nexus | A fresh build downloads through Nexus | v0.2.0 | Done |
-| 03 Code fixes and tests | Services build and tests pass | v0.3.0 | Almost: one work item open (mobile fixes) |
+| 03 Code fixes and tests | Services build and tests pass | v0.3.0 | Done, tagged |
 | 04 Runner and pipeline | A commit builds and pushes images | v0.4.0 | Done, tagged |
 | 05 Helm and Vault | The cluster runs with no secrets in Git | v0.5.0 | Done, tagged |
 | 06 Liquibase | An empty database is created automatically | v0.6.0 | Done, tagged |

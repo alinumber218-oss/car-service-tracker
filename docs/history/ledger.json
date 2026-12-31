@@ -40,6 +40,14 @@
       "prerelease": false,
       "title": "Liquibase",
       "note": "Database migrations are made with Liquibase: changelogs for all three databases, one migration image per service built from the vendor image through Nexus, run as a Helm hook before every deploy, adopting databases made by the old runner. The custom Node migration runner is removed."
+    },
+    {
+      "tag": "v0.3.0",
+      "milestone": "03 Code fixes and tests",
+      "ref": "main",
+      "prerelease": false,
+      "title": "Code fixes and tests",
+      "note": "The services handle errors and configuration safely, build from the repository root and have unit and integration test suites; the mobile app shows server errors as text, has the missing screens and keeps its login in the Keychain/Keystore. Tagged on 2026-12-30 when the last work item (the mobile fixes) was done; main already contained milestones 04 to 06 at that point."
     }
   ],
   "entries": [
@@ -1392,6 +1400,46 @@
       ],
       "problems": [],
       "result": "deploy-staging passes after the removal; Liquibase is the only migration path."
+    },
+    {
+      "id": "S03-11",
+      "date": "2026-12-30",
+      "step": "03",
+      "milestone": "03 Code fixes and tests",
+      "type": "bug",
+      "issue": "Fix mobile error rendering, missing screens and token storage",
+      "done": true,
+      "title": "Mobile app: safe error text, missing screens, login kept in the Keychain",
+      "summary": "Error text: invalid input comes back from the services as an object (zod's flatten()), and rendering an object in a Text crashes React Native; errorMessage() turns every failure (server text, field errors, timeout, no network, 5xx) into plain text and all screens use it. Screens: Register, Vehicle detail with service history, Add vehicle with validation, and a Log out button; the vehicle list now catches load errors. Login: only the refresh token is stored, in the iOS Keychain / Android Keystore (react-native-keychain), the access token stays in memory; a 401 triggers one shared refresh and a retry, a refused refresh token is deleted and the user is sent to the login screen, a missing network keeps the login; at start-up the app opens on the vehicle list when the stored login still works.",
+      "why": "The app crashed on validation errors, linked to screens that did not exist and lost the login whenever the access token expired.",
+      "files": [
+        "mobile/src/utils/errorMessage.ts",
+        "mobile/src/services/tokenStore.ts",
+        "mobile/src/services/api.ts",
+        "mobile/src/services/authApi.ts",
+        "mobile/src/navigation/AppNavigator.tsx",
+        "mobile/src/screens/RegisterScreen.tsx",
+        "mobile/src/screens/AddVehicleScreen.tsx",
+        "mobile/src/screens/VehicleDetailScreen.tsx",
+        "mobile/jest.setup.js"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "npm install react-native-keychain@^9.2.2 (in mobile/)",
+          "note": "dependency added through Nexus"
+        },
+        {
+          "who": "you",
+          "cmd": "npm test, npx tsc --noEmit, npm run lint (in mobile/)",
+          "note": "14 tests pass, no type errors, no lint findings"
+        }
+      ],
+      "problems": [
+        "The first npm install failed with 401: the shell had no NEXUS_NPM_TOKEN set.",
+        "Not yet tried on a device or emulator: the native Keychain module (pod install on iOS) and the screens were only exercised by tests."
+      ],
+      "result": "Unit tests cover the error text, the token store and the refresh logic; a check on a real Android phone and an iPhone belongs to milestone 09."
     }
   ]
 }
