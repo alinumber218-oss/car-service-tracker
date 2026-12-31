@@ -13,6 +13,11 @@ ARG LIQUIBASE_IMAGE=ali-devops:8081/docker-group/liquibase/liquibase
 ARG LIQUIBASE_TAG
 FROM ${LIQUIBASE_IMAGE}:${LIQUIBASE_TAG}
 ARG SERVICE
+# lpm (Liquibase Package Manager) installs extensions; migrations never use it, and its Go runtime carries
+# four HIGH CVEs. Removing it is cleaner than ignoring them.
+USER root
+RUN rm -f /liquibase/bin/lpm
+USER liquibase
 COPY --chown=liquibase:liquibase db/liquibase/driver/postgresql.jar /liquibase/lib/postgresql.jar
 COPY --chown=liquibase:liquibase services/${SERVICE}/db/changelog /liquibase/changelog
 COPY --chown=liquibase:liquibase --chmod=755 db/liquibase/run-migrations.sh /liquibase/run-migrations.sh

@@ -3,3 +3,6 @@
 # and the pinned node:24-alpine base does not contain the fix yet.
 # Remove this entry as soon as a newer base image is pinned.
 CVE-2026-124747 exp:2027-01-02
+# busybox heap overflow in the Liquibase base image (Alpine 3.24). Fixed in 1.37.0-r33; remove when the
+# vendor image is rebuilt (scripts/liquibase/pin-versions.sh shows the newest tag).
+CVE-2026-38754 exp:2027-01-30

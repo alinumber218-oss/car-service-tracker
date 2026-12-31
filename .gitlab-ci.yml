@@ -286,9 +286,7 @@ build:core-service:
     # the copy already in /trivy-cache (a folder on the node, see
     # infra/gitlab-runner/values.yaml). Trivy itself is the image, never downloaded.
     - timeout 900 trivy image --download-db-only --no-progress || echo "Could not update the Trivy database, using the cached one"
- #   - trivy image --skip-db-update --skip-java-db-update --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
- #       "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
-    - trivy image --skip-db-update --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
+    - trivy image --skip-db-update --skip-java-db-update --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
       "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
