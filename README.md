@@ -227,9 +227,13 @@ both Dockerfiles, `.gitlab-ci.yml`) need your real Nexus hostname/credentials.
 |---|---|---|
 | POST | `/auth/register` | Create an account, returns user + tokens |
 | POST | `/auth/login` | Log in, returns user + tokens |
-| POST | `/auth/refresh` | Exchange a refresh token for a new access token |
+| POST | `/auth/refresh` | Exchange a refresh token for a new access token **and a new refresh token** (each refresh token works once) |
+| POST | `/auth/logout` | End this session: revokes the refresh token in the body (always 204) |
+| POST | `/auth/logout-all` | End every session of the signed-in user (requires a bearer token) |
 | GET | `/auth/me` | Get the current user (requires `Authorization: Bearer <accessToken>`) |
 | GET | `/health` | Health check |
+
+Rate limits (per pod, 15-minute window, answered with `429` and `Retry-After`): 30 register/login requests per client address, 5 failed logins per e-mail address, 60 refresh requests per client address. Tune with `RATE_LIMIT_AUTH_PER_IP`, `RATE_LIMIT_LOGIN_FAILURES_PER_EMAIL`, `RATE_LIMIT_REFRESH_PER_IP`, `RATE_LIMIT_WINDOW_MS`. If a rotated refresh token is replayed more than 30 seconds after its rotation, every session of that user is ended.
 
 ### Core Service (`:4002`, or `/vehicles`, `/service-logs` via gateway `:8080`)
 | Method | Path | Description |

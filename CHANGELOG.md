@@ -11,6 +11,9 @@ and `docs/history/steps/`. Do not copy details here: link to them.
 ## [Unreleased]
 
 ### Added
+- Refresh tokens rotate: every refresh returns a new refresh token and retires the old one; replaying an old one ends
+  all sessions of that user. `POST /auth/logout` and `/auth/logout-all`. Rate limits on register, login (also per
+  e-mail address) and refresh. The mobile app keeps the new token and logs out on the server too.
 - Feature flags: a `features` map in the Helm values becomes `FEATURE_<NAME>` settings, and each service has an
   `isEnabled()` helper. See CONTRIBUTING.md.
 - CONTRIBUTING.md and this changelog.

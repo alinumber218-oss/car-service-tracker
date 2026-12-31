@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { verifyAccessToken, AuthedRequest } from '../middleware/verifyToken';
+import { createLimiters, RateLimits, rateLimitsFromEnv } from '../rateLimits';
 import {
   accessTokenTtlSeconds,
   hashToken,
@@ -12,7 +13,6 @@ import {
   signRefreshToken,
 } from '../tokens';
 
-const router = Router();
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -40,132 +40,206 @@ function toPublicUser(row: any) {
   };
 }
 
-router.post(
-  '/register',
-  asyncHandler(async (req, res) => {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-    const { email, password, displayName } = parsed.data;
+export function createAuthRouter(limits: RateLimits = rateLimitsFromEnv()) {
+  const router = Router();
+  const limiters = createLimiters(limits);
 
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (existing.rows.length > 0) {
-      return res.status(409).json({ error: 'An account with this email already exists' });
-    }
+  router.post(
+    '/register',
+    limiters.authPerIp,
+    asyncHandler(async (req, res) => {
+      const parsed = registerSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.flatten() });
+      }
+      const { email, password, displayName } = parsed.data;
 
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    let user;
-    try {
-      const result = await pool.query(
-        `INSERT INTO users (email, password_hash, display_name, auth_provider)
-         VALUES ($1, $2, $3, 'password')
-         RETURNING id, email, display_name, auth_provider, email_verified, created_at`,
-        [email, passwordHash, displayName ?? null],
-      );
-      user = result.rows[0];
-    } catch (err: any) {
-      // 23505 = unique violation: someone registered this email between the check above and now.
-      if (err?.code === '23505') {
+      const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+      if (existing.rows.length > 0) {
         return res.status(409).json({ error: 'An account with this email already exists' });
       }
-      throw err;
-    }
 
-    const accessToken = signAccessToken(user.id);
-    const refreshToken = signRefreshToken(user.id);
+      const passwordHash = await bcrypt.hash(password, 12);
 
-    await pool.query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, now() + interval '30 days')`,
-      [user.id, hashToken(refreshToken)],
-    );
+      let user;
+      try {
+        const result = await pool.query(
+          `INSERT INTO users (email, password_hash, display_name, auth_provider)
+           VALUES ($1, $2, $3, 'password')
+           RETURNING id, email, display_name, auth_provider, email_verified, created_at`,
+          [email, passwordHash, displayName ?? null],
+        );
+        user = result.rows[0];
+      } catch (err: any) {
+        // 23505 = unique violation: someone registered this email between the check above and now.
+        if (err?.code === '23505') {
+          return res.status(409).json({ error: 'An account with this email already exists' });
+        }
+        throw err;
+      }
 
-    return res.status(201).json({
-      user: toPublicUser(user),
-      tokens: { accessToken, refreshToken, expiresIn: accessTokenTtlSeconds() },
-    });
-  }),
-);
+      const accessToken = signAccessToken(user.id);
+      const refreshToken = signRefreshToken(user.id);
 
-router.post(
-  '/login',
-  asyncHandler(async (req, res) => {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-    const { email, password } = parsed.data;
+      await pool.query(
+        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, now() + interval '30 days')`,
+        [user.id, hashToken(refreshToken)],
+      );
 
-    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-    const user = result.rows[0];
+      return res.status(201).json({
+        user: toPublicUser(user),
+        tokens: { accessToken, refreshToken, expiresIn: accessTokenTtlSeconds() },
+      });
+    }),
+  );
 
-    if (!user || !user.password_hash) {
-      return res.status(401).json({ error: 'Invalid email or password' });
-    }
+  router.post(
+    '/login',
+    limiters.authPerIp,
+    limiters.loginPerEmail,
+    asyncHandler(async (req, res) => {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.flatten() });
+      }
+      const { email, password } = parsed.data;
 
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) {
-      return res.status(401).json({ error: 'Invalid email or password' });
-    }
+      const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+      const user = result.rows[0];
 
-    const accessToken = signAccessToken(user.id);
-    const refreshToken = signRefreshToken(user.id);
+      if (!user || !user.password_hash) {
+        return res.status(401).json({ error: 'Invalid email or password' });
+      }
 
-    await pool.query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, now() + interval '30 days')`,
-      [user.id, hashToken(refreshToken)],
-    );
+      const valid = await bcrypt.compare(password, user.password_hash);
+      if (!valid) {
+        return res.status(401).json({ error: 'Invalid email or password' });
+      }
 
-    return res.json({
-      user: toPublicUser(user),
-      tokens: { accessToken, refreshToken, expiresIn: accessTokenTtlSeconds() },
-    });
-  }),
-);
+      const accessToken = signAccessToken(user.id);
+      const refreshToken = signRefreshToken(user.id);
 
-router.post(
-  '/refresh',
-  asyncHandler(async (req, res) => {
-    const parsed = refreshSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-    const { refreshToken } = parsed.data;
+      await pool.query(
+        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, now() + interval '30 days')`,
+        [user.id, hashToken(refreshToken)],
+      );
 
-    let payload: { sub: string };
-    try {
-      payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET as string) as { sub: string };
-    } catch {
-      return res.status(401).json({ error: 'Invalid or expired refresh token' });
-    }
+      return res.json({
+        user: toPublicUser(user),
+        tokens: { accessToken, refreshToken, expiresIn: accessTokenTtlSeconds() },
+      });
+    }),
+  );
 
-    const tokenHash = hashToken(refreshToken);
-    const stored = await pool.query(
-      `SELECT * FROM refresh_tokens WHERE user_id = $1 AND token_hash = $2 AND revoked_at IS NULL AND expires_at > now()`,
-      [payload.sub, tokenHash],
-    );
+  /** Seconds during which a second use of an already-rotated refresh token is treated as a race, not a theft. */
+  const REUSE_GRACE_SECONDS = 30;
 
-    if (stored.rows.length === 0) {
-      return res.status(401).json({ error: 'Refresh token not recognized or already revoked' });
-    }
+  router.post(
+    '/refresh',
+    limiters.refreshPerIp,
+    asyncHandler(async (req, res) => {
+      const parsed = refreshSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.flatten() });
+      }
+      const { refreshToken } = parsed.data;
 
-    const accessToken = signAccessToken(payload.sub);
-    return res.json({ accessToken, expiresIn: accessTokenTtlSeconds() });
-  }),
-);
+      let payload: { sub: string };
+      try {
+        payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET as string) as { sub: string };
+      } catch {
+        return res.status(401).json({ error: 'Invalid or expired refresh token' });
+      }
 
-router.get(
-  '/me',
-  verifyAccessToken,
-  asyncHandler<AuthedRequest>(async (req, res) => {
-    const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.userId]);
-    const user = result.rows[0];
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    return res.json({ user: toPublicUser(user) });
-  }),
-);
+      // Rotation: a refresh token works once. Using it hands out a new one and revokes the old one.
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const stored = await client.query(
+          `SELECT id, revoked_at, expires_at > now() AS live,
+                  revoked_at < now() - make_interval(secs => $3) AS revoked_long_ago
+             FROM refresh_tokens WHERE user_id = $1 AND token_hash = $2 FOR UPDATE`,
+          [payload.sub, hashToken(refreshToken), REUSE_GRACE_SECONDS],
+        );
+        const row = stored.rows[0];
+        if (!row) {
+          await client.query('ROLLBACK');
+          return res.status(401).json({ error: 'Refresh token not recognized or already revoked' });
+        }
+        if (row.revoked_at) {
+          // An old token came back. Right after a rotation that is a retry; later it means a copy was stolen,
+          // so every session of this user is ended.
+          if (row.revoked_long_ago) {
+            await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [payload.sub]);
+          }
+          await client.query('COMMIT');
+          return res.status(401).json({ error: 'Refresh token not recognized or already revoked' });
+        }
+        if (!row.live) {
+          await client.query('ROLLBACK');
+          return res.status(401).json({ error: 'Invalid or expired refresh token' });
+        }
 
-export default router;
+        const newRefreshToken = signRefreshToken(payload.sub);
+        await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1', [row.id]);
+        await client.query(
+          `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+           VALUES ($1, $2, now() + interval '30 days')`,
+          [payload.sub, hashToken(newRefreshToken)],
+        );
+        await client.query('COMMIT');
+
+        return res.json({
+          accessToken: signAccessToken(payload.sub),
+          refreshToken: newRefreshToken,
+          expiresIn: accessTokenTtlSeconds(),
+        });
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
+    }),
+  );
+
+  /** Ends one session: the refresh token it was given is revoked. Always answers 204 (it never says what exists). */
+  router.post(
+    '/logout',
+    asyncHandler(async (req, res) => {
+      const parsed = refreshSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.flatten() });
+      }
+      await pool.query('UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL', [
+        hashToken(parsed.data.refreshToken),
+      ]);
+      return res.status(204).end();
+    }),
+  );
+
+  /** Ends every session of the signed-in user (all devices). Access tokens already issued last up to their 15 minutes. */
+  router.post(
+    '/logout-all',
+    verifyAccessToken,
+    asyncHandler<AuthedRequest>(async (req, res) => {
+      await pool.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [req.userId]);
+      return res.status(204).end();
+    }),
+  );
+
+  router.get(
+    '/me',
+    verifyAccessToken,
+    asyncHandler<AuthedRequest>(async (req, res) => {
+      const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.userId]);
+      const user = result.rows[0];
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      return res.json({ user: toPublicUser(user) });
+    }),
+  );
+
+  return router;
+}

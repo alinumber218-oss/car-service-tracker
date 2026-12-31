@@ -11,6 +11,8 @@ export function signAccessToken(userId: string): string {
 export function signRefreshToken(userId: string): string {
   const options: SignOptions = {
     expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '30d') as SignOptions['expiresIn'],
+    // Every refresh token is unique, even when two are issued in the same second (rotation does that).
+    jwtid: crypto.randomUUID(),
   };
   return jwt.sign({ sub: userId }, process.env.JWT_REFRESH_SECRET as string, options);
 }

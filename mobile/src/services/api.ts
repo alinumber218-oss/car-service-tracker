@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { clearRefreshToken, loadRefreshToken } from './tokenStore';
+import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './tokenStore';
 
 /**
  * Base URL for the API Gateway.
@@ -58,6 +58,10 @@ function refreshAccessToken(): Promise<RefreshResult> {
         // A plain axios call: the interceptors below must not see this request.
         const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken }, { timeout: 10000 });
         setAccessToken(data.accessToken);
+        // The server hands out a new refresh token every time and retires the one we sent: keep the new one.
+        if (typeof data.refreshToken === 'string') {
+          await saveRefreshToken(data.refreshToken);
+        }
         return { token: data.accessToken as string };
       } catch (err: any) {
         const status = err?.response?.status;

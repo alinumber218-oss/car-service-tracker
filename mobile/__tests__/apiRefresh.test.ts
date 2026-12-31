@@ -30,13 +30,15 @@ describe('access token refresh', () => {
 
   it('refreshes once on a 401 and repeats the request with the new token', async () => {
     const seen = install();
-    post.mockResolvedValue({ data: { accessToken: 'new' } });
+    post.mockResolvedValue({ data: { accessToken: 'new', refreshToken: 'refresh-2' } });
     const res = await api.get('/vehicles');
     expect(res.data).toEqual({ ok: true });
     expect(seen).toEqual(['Bearer old', 'Bearer new']);
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][0]).toMatch(/\/auth\/refresh$/);
     expect(post.mock.calls[0][1]).toEqual({ refreshToken: 'refresh-1' });
+    // the old refresh token is retired by the server, so the new one must replace it
+    expect(await loadRefreshToken()).toBe('refresh-2');
   });
 
   it('lets two failing requests share one refresh', async () => {

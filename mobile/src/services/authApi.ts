@@ -1,5 +1,5 @@
 import { api, restoreAccessToken, setAccessToken } from './api';
-import { clearRefreshToken, saveRefreshToken } from './tokenStore';
+import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './tokenStore';
 
 export interface LoginPayload {
   email: string;
@@ -37,7 +37,19 @@ export function restoreSession(): Promise<boolean> {
   return restoreAccessToken();
 }
 
+/**
+ * Ends this session. The server is told so the refresh token stops working everywhere, but the phone forgets its
+ * tokens even when the server cannot be reached.
+ */
 export async function logout() {
+  const refreshToken = await loadRefreshToken();
   setAccessToken(null);
   await clearRefreshToken();
+  if (refreshToken) {
+    try {
+      await api.post('/auth/logout', { refreshToken }, { timeout: 5000 });
+    } catch {
+      // offline: the token expires on its own after 30 days
+    }
+  }
 }
