@@ -18,6 +18,10 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 
 - **S06-04** Image tags made of digits broke the deploy: deploy-staging passes with chart 0.2.1.
 
+### Documentation
+
+- **S06-06** CONTRIBUTING, a changelog and feature flags: No flag is in use yet.
+
 ## 05 Helm and Vault - v0.5.0
 
 ### Added
@@ -37,6 +41,8 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 
 - **S05-11** Runner chart comes from the Nexus proxy: Runner chart source is Nexus.
 - **S05-12** Temporary Trivy exception for a busybox finding: Pipeline green with a dated exception.
+- **S05-13** Vault: unseal helper and daily snapshot: A manual run saved a snapshot and copied it to the VM; the log is ~/.car-tracker-vault/snapshot-schedule.log.
+- **S05-14** The legacy Kustomize deployment is removed: kubectl apply -k k8s/base deploys MinIO only; the removed files are in Git history.
 
 ## 04 Runner and pipeline - v0.4.0
 
@@ -45,6 +51,7 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 - **S04-01** Pipeline rewritten and validated by GitLab: Pipeline file valid; the work item stays open until a pipeline passes on a runner.
 - **S04-08** All pipeline images come from Nexus: build:* and scan:* pass with every image pulled from Nexus.
 - **S04-10** Tool images pinned by digest: All job and tool images are pinned; main pipeline stays green.
+- **S04-11** Weekly scan of the images on main: Scheduled scan jobs scan:weekly:* exist; push pipelines are unchanged.
 
 ### Added
 

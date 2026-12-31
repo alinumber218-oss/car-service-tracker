@@ -527,3 +527,35 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   npm test, npx tsc --noEmit, npm run lint (in mobile/)
   ```
+
+## S04-11 Weekly scan of the images on main
+
+- (you) schedule created, first run 2027-01-04
+
+  ```
+  ./scripts/gitlab/create-scan-schedule.sh
+  ```
+
+## S05-13 Vault: unseal helper and daily snapshot
+
+- (you) LaunchAgent installed
+
+  ```
+  ./scripts/vault/install-snapshot-schedule.sh
+  ```
+
+## S05-14 The legacy Kustomize deployment is removed
+
+- (you) Kustomize files and old deploy scripts removed
+
+  ```
+  python3 scripts/remove-legacy-kustomize.py --apply
+  ```
+
+## S06-06 CONTRIBUTING, a changelog and feature flags
+
+- (you) 12 and 35 tests pass
+
+  ```
+  npm test --workspace=auth-service --workspace=core-service
+  ```

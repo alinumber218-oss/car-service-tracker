@@ -1440,6 +1440,114 @@
         "Not yet tried on a device or emulator: the native Keychain module (pod install on iOS) and the screens were only exercised by tests."
       ],
       "result": "Unit tests cover the error text, the token store and the refresh logic; a check on a real Android phone and an iPhone belongs to milestone 09."
+    },
+    {
+      "id": "S04-11",
+      "date": "2026-12-30",
+      "step": "04",
+      "milestone": "04 Runner and pipeline",
+      "type": "chore",
+      "issue": null,
+      "done": false,
+      "title": "Weekly scan of the images on main",
+      "summary": "A pipeline schedule (Mondays 10:00 Pacific, created by scripts/gitlab/create-scan-schedule.sh) scans the four images of main's newest commit after refreshing the vulnerability database; the cached database is used when the refresh fails. Every rule that matched the main branch also excludes scheduled pipelines, so a schedule never builds, publishes or deploys.",
+      "why": "New vulnerabilities appear in images that have not changed.",
+      "files": [
+        ".gitlab-ci.yml",
+        "scripts/gitlab/create-scan-schedule.sh"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/gitlab/create-scan-schedule.sh",
+          "note": "schedule created, first run 2027-01-04"
+        }
+      ],
+      "problems": [
+        "The schedule needs the Mac (the runner) to be awake; jobs wait until it is."
+      ],
+      "result": "Scheduled scan jobs scan:weekly:* exist; push pipelines are unchanged."
+    },
+    {
+      "id": "S05-13",
+      "date": "2026-12-30",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "chore",
+      "issue": null,
+      "done": false,
+      "title": "Vault: unseal helper and daily snapshot",
+      "summary": "unseal-when-ready.sh waits for the Vault pod and unseals it (or, with --watch, unseals whenever Vault is sealed). A macOS LaunchAgent (install-snapshot-schedule.sh) runs scheduled-snapshot.sh daily at 12:15: it takes the usual checksummed snapshot, copies it to the VM, and skips with a log line when the cluster is unreachable or Vault is sealed.",
+      "why": "Vault needs a manual unseal after every restart and snapshots were only taken by hand.",
+      "files": [
+        "scripts/vault/unseal-when-ready.sh",
+        "scripts/vault/scheduled-snapshot.sh",
+        "scripts/vault/install-snapshot-schedule.sh"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/install-snapshot-schedule.sh",
+          "note": "LaunchAgent installed"
+        }
+      ],
+      "problems": [],
+      "result": "A manual run saved a snapshot and copied it to the VM; the log is ~/.car-tracker-vault/snapshot-schedule.log."
+    },
+    {
+      "id": "S05-14",
+      "date": "2026-12-30",
+      "step": "05",
+      "milestone": "05 Helm and Vault",
+      "type": "chore",
+      "issue": null,
+      "done": false,
+      "title": "The legacy Kustomize deployment is removed",
+      "summary": "k8s/ keeps only MinIO (base/minio, base/namespace.yaml, kind-cluster.yaml) until Ceph replaces it in step 8; the Kustomize files for the services, PostgreSQL, RabbitMQ, the Ingress and the staging/production overlays are deleted, together with the scripts that applied them (kubectl apply -k k8s/base). README and the cluster start scripts now point at Helm.",
+      "why": "Two ways to deploy the same thing drift apart, and the old one no longer matches production.",
+      "files": [
+        "k8s/README.md",
+        "k8s/base/kustomization.yaml",
+        "README.md",
+        "scripts/remove-legacy-kustomize.py"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "python3 scripts/remove-legacy-kustomize.py --apply",
+          "note": "Kustomize files and old deploy scripts removed"
+        }
+      ],
+      "problems": [],
+      "result": "kubectl apply -k k8s/base deploys MinIO only; the removed files are in Git history."
+    },
+    {
+      "id": "S06-06",
+      "date": "2026-12-30",
+      "step": "06",
+      "milestone": "06 Liquibase",
+      "type": "docs",
+      "issue": null,
+      "done": false,
+      "title": "CONTRIBUTING, a changelog and feature flags",
+      "summary": "CONTRIBUTING.md describes the workflow, history entries, Liquibase and chart rules, secrets handling and feature flags. CHANGELOG.md is a short Keep-a-Changelog summary per release (the detailed one stays generated in docs/history). Feature flags: a features map in the Helm values becomes FEATURE_<NAME> settings in the service ConfigMap and each service has isEnabled('name'); unset means off, and every flag needs an owner and a removal date (chart car-service 0.2.2).",
+      "why": "Unfinished work (steps 7 and 8) can reach staging while production stays unchanged, and the working rules are written down.",
+      "files": [
+        "CONTRIBUTING.md",
+        "CHANGELOG.md",
+        "charts/car-service/templates/configmap.yaml",
+        "services/auth-service/src/features.ts",
+        "services/core-service/src/features.ts"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "npm test --workspace=auth-service --workspace=core-service",
+          "note": "12 and 35 tests pass"
+        }
+      ],
+      "problems": [],
+      "result": "No flag is in use yet."
     }
   ]
 }

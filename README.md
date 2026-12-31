@@ -19,7 +19,7 @@ Kubernetes manifests, Terraform) builds on top of this foundation.
 | **Auth Service** | ✅ Built, tested, boots and serves `/health`. Register/login/refresh/me routes wired to PostgreSQL. |
 | **Core Service** | ✅ Built, tested. Vehicle CRUD + mileage history + service log CRUD, publishes `service_log.created` events to RabbitMQ. |
 | **shared-types** | ✅ Builds. Shared TypeScript interfaces used by both services (and importable by the mobile app). |
-| **Kubernetes manifests** | ✅ Primary way to run everything now. `k8s/base` (Postgres, RabbitMQ, MinIO, both services, Ingress) + `k8s/overlays/{staging,production}`. Rendered and validated with `kustomize build` — zero errors across all three. See `k8s/README.md`. |
+| **Deployment** | ✅ Helm charts in `charts/`, deployed by the pipeline: staging automatically, production by a manual job. Gateway API (Envoy Gateway), secrets from Vault, migrations with Liquibase. See `docs/HELM.md`, `docs/ENVIRONMENTS.md`, `docs/DEPLOY.md`. |
 | **docker-compose.yml** | 🟡 Kept only as a fallback/reference for people without a cluster handy — Kubernetes is now the primary path. |
 | **Mobile app (React Native)** | ✅ Real native Android + iOS projects (Gradle/Kotlin and Xcode), both fully renamed and verified: installs, type-checks, lints, and passes its render test. Opens directly in Android Studio or Xcode. See `mobile/README.md`, and `mobile/ANDROID_STUDIO_TROUBLESHOOTING.md` if Android Studio shows sync errors on first import. |
 | **Reminder Service, Notification Service, File Service** | ⬜ Not yet built — next in line, see `docs/ROADMAP.md`. |
@@ -38,20 +38,14 @@ car-service-tracker/
 ├── scripts/
 │   ├── windows/                 # PowerShell (.ps1) scripts - Docker Desktop Kubernetes
 │   │   ├── k8s-start-cluster.ps1 / k8s-stop-cluster.ps1
-│   │   ├── k8s-build-images.ps1
-│   │   ├── k8s-deploy.ps1        # first-time deploy: build + apply + migrate
-│   │   ├── k8s-redeploy.ps1      # after code changes: rebuild + rolling restart
-│   │   └── k8s-teardown.ps1
+│   │   └── k8s-build-images.ps1
 │   ├── linux/                   # bash equivalents of the above (also works on macOS)
 │   │   └── (same script names, .sh)
-│   ├── k8s-deploy-local.sh      # alternative: build + deploy to a `kind` cluster specifically
-│   ├── k8s-teardown.sh          # alternative: tear down a `kind` deployment
 │   ├── dev-up.sh / dev-down.sh  # docker-compose fallback
 │   └── migrate.sh               # docker-compose fallback migrations
 ├── k8s/
 │   ├── kind-cluster.yaml         # local test cluster config (kind alternative)
-│   ├── base/                    # namespace, postgres, rabbitmq, minio, both services, ingress
-│   └── overlays/{staging,production}/
+│   └── base/                    # MinIO only, until Ceph replaces it (step 8)
 ├── libs/
 │   └── shared-types/            # shared TS interfaces (User, Vehicle, ServiceLog, events)
 ├── services/
@@ -73,71 +67,33 @@ car-service-tracker/
 
 - **Node.js 24 LTS** (22 works) and **npm 10+** (for local development without Docker)
 - **Docker Desktop** with Kubernetes enabled (Settings → Kubernetes → Enable Kubernetes) — works the same way on Windows, macOS, and Linux; this is the recommended way to run the cluster locally (see `k8s/README.md` for the `kind` alternative)
-- **kubectl** and **kustomize** (or `kubectl apply -k`, which has it built in)
+- **kubectl** and **helm**
 - **Android Studio** with the Android SDK, and/or **Xcode** (macOS only) — to run the mobile app, see `mobile/README.md`
 - A **GitLab CE self-managed instance** (only needed once you push this to a real Git remote and want CI/CD running — see `docs/CI_CD.md`)
 
 ---
 
-## Quick start (Kubernetes on Docker Desktop — recommended)
-
-**Windows (PowerShell):**
-```powershell
-.\scripts\windows\k8s-start-cluster.ps1
-.\scripts\windows\k8s-deploy.ps1
-kubectl get pods -n car-tracker
-```
-
-**Linux / macOS (bash):**
-```bash
-chmod +x scripts/linux/*.sh
-./scripts/linux/k8s-start-cluster.sh
-./scripts/linux/k8s-deploy.sh
-kubectl get pods -n car-tracker
-```
-
-Full instructions (Ingress setup for a single gateway URL, the `kind`
-alternative, and deploying to a real staging/production cluster) are in
-**`k8s/README.md`**.
-
-### Try the API end-to-end
+## Quick start (Kubernetes on Docker Desktop, deployed with Helm)
 
 ```bash
-# Port-forward (works the same on Windows/Linux/macOS):
-kubectl port-forward -n car-tracker svc/auth-service 4001:4001
-kubectl port-forward -n car-tracker svc/core-service 4002:4002
-
-curl -X POST http://localhost:4001/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"me@example.com","password":"supersecret123","displayName":"Ali"}'
-
-curl -X POST http://localhost:4002/vehicles \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <accessToken>" \
-  -d '{"make":"Honda","model":"Civic","year":2019,"currentMileage":42000,"mileageUnit":"km"}'
+./scripts/linux/k8s-start-cluster.sh      # or .\scripts\windows\k8s-start-cluster.ps1 on Windows
 ```
 
-### After changing service code
+Everything runs from Helm charts (`charts/`) with per-environment values (`deploy/`): staging in the namespace
+`car-tracker-staging`, production in `car-tracker-production`, secrets from Vault, migrations by Liquibase, traffic
+through the Gateway API.
 
-```powershell
-.\scripts\windows\k8s-redeploy.ps1     # rebuild images + rolling restart
-```
-```bash
-./scripts/linux/k8s-redeploy.sh
-```
+- **Installing on a new cluster (once):** follow docs/ENVIRONMENTS.md and docs/HELM.md (Gateway API and Envoy
+  Gateway, Vault, then the `infra`, `vault-sync` and service charts).
+- **Deploying a change:** merge to `main`. The pipeline builds, scans and deploys to staging; production is a manual
+  job (docs/DEPLOY.md).
+- **Checking an environment:** `./scripts/helm/smoke-test.sh staging` (registers a user, logs in, adds a vehicle).
+- **Vault after a restart:** `./scripts/vault/unseal-when-ready.sh` (docs/VAULT.md).
+- **Stopping:** `./scripts/linux/k8s-stop-cluster.sh` stops Docker Desktop entirely. To remove an environment run
+  `helm -n car-tracker-staging uninstall auth-service core-service vault-sync infra`; the database volumes stay until
+  you delete the PersistentVolumeClaims.
 
-### Tearing down
-
-```powershell
-.\scripts\windows\k8s-teardown.ps1            # keeps data volumes
-.\scripts\windows\k8s-teardown.ps1 -Wipe      # also wipes Postgres/MinIO data
-.\scripts\windows\k8s-stop-cluster.ps1        # stops Docker Desktop entirely
-```
-```bash
-./scripts/linux/k8s-teardown.sh          # keeps data volumes
-./scripts/linux/k8s-teardown.sh -v       # also wipes Postgres/MinIO data
-./scripts/linux/k8s-stop-cluster.sh      # stops Docker Desktop entirely
-```
+`k8s/` now holds only MinIO (until Ceph replaces it in step 8); see `k8s/README.md`.
 
 ---
 

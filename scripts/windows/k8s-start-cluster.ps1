@@ -57,4 +57,4 @@ Write-Host ""
 Write-Host "Docker Desktop Kubernetes is ready."
 kubectl get nodes
 Write-Host ""
-Write-Host "Next: .\scripts\windows\k8s-deploy.ps1"
+Write-Host "Next: the pipeline deploys with Helm (docs/DEPLOY.md); to install by hand see docs/ENVIRONMENTS.md"

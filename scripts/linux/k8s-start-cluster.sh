@@ -33,4 +33,4 @@ echo ""
 echo "Docker Desktop Kubernetes is ready."
 kubectl get nodes
 echo ""
-echo "Next: ./scripts/linux/k8s-deploy.sh"
+echo "Next: the pipeline deploys with Helm (docs/DEPLOY.md); to install by hand see docs/ENVIRONMENTS.md"
