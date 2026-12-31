@@ -25,13 +25,20 @@ docker build `
   -f services/auth-service/Dockerfile `
   -t auth-service:local .
 
-Write-Host "Building core-service:local (BASE_REGISTRY=$BaseRegistry)..."
+Write-Host "Building vehicle-service:local (BASE_REGISTRY=$BaseRegistry)..."
 docker build `
   --build-arg BASE_REGISTRY=$BaseRegistry `
   --secret id=npm_token,src=$NpmTokenFile `
-  -f services/core-service/Dockerfile `
-  -t core-service:local .
+  -f services/vehicle-service/Dockerfile `
+  -t vehicle-service:local .
+
+Write-Host "Building service-log-service:local (BASE_REGISTRY=$BaseRegistry)..."
+docker build `
+  --build-arg BASE_REGISTRY=$BaseRegistry `
+  --secret id=npm_token,src=$NpmTokenFile `
+  -f services/service-log-service/Dockerfile `
+  -t service-log-service:local .
 
 Write-Host ""
 Write-Host "Images built:"
-docker images | Select-String -Pattern "^(auth-service|core-service)\s"
+docker images | Select-String -Pattern "^(auth-service|vehicle-service|service-log-service)\s"

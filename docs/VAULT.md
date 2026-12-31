@@ -147,7 +147,7 @@ of the Secret, where it would become an extra environment variable in every pod)
 Before changing anything, note a fingerprint of each Secret (it prints no value):
 
 ```bash
-for s in postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets; do
+for s in postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets; do
   printf '%s ' $s; kubectl -n car-tracker-staging get secret $s -o jsonpath='{.data}' | shasum | cut -c1-12
 done
 ```

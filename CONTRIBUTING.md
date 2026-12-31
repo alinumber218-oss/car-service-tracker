@@ -7,7 +7,7 @@ can always be understood, repeated and undone.
 
 | What | Where |
 |---|---|
-| Services | `services/auth-service`, `services/core-service` (Express, PostgreSQL), `libs/shared-types` |
+| Services | `services/auth-service`, `services/vehicle-service`, `services/service-log-service` (Express, PostgreSQL), `libs/shared-types` |
 | Database migrations | `services/<service>/db/changelog/` (Liquibase, see docs/LIQUIBASE.md) |
 | Charts and per-environment values | `charts/`, `deploy/` (see docs/HELM.md, docs/ENVIRONMENTS.md) |
 | Pipeline | `.gitlab-ci.yml` and `scripts/ci/` (see docs/CI_CD.md) |
@@ -19,7 +19,7 @@ can always be understood, repeated and undone.
    automatically, and production is a manual job.
 2. Run the checks before you push:
    ```
-   npm test --workspace=auth-service --workspace=core-service
+   npm test --workspace=auth-service --workspace=vehicle-service --workspace=service-log-service
    ./scripts/helm/check.sh            # if you touched charts/ or deploy/
    ```
 3. The pipeline must be green. Scan findings are fixed, not ignored. The only exceptions are dated entries in

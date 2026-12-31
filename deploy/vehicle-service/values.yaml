@@ -1,0 +1,30 @@
+# vehicle-service: vehicle profiles, mileage and the ownership check. Settings shared by every environment
+nameOverride: vehicle-service
+fullnameOverride: vehicle-service
+
+image:
+  repository: ali-devops:5050/mygroup/car-service/vehicle-service
+
+# Created once per namespace from a GitLab deploy token (docs/ENVIRONMENTS.md)
+imagePullSecrets:
+  - name: gitlab-registry
+
+service:
+  port: 4002
+
+config:
+  NODE_ENV: production
+
+route:
+  enabled: true
+  parentRefs:
+    - name: car-tracker-gateway
+  paths:
+    - /vehicles
+
+# Database migrations: this service's Liquibase image (built by the pipeline, same tag as the service)
+migrate:
+  image:
+    repository: ali-devops:5050/mygroup/car-service/vehicle-service-migrations
+  args:
+    - "VEHICLE_DATABASE_URL:vehicle"

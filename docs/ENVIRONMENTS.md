@@ -10,7 +10,7 @@ Vault will replace step 2 in step 5d. Verified on staging on 2026-12-12 (smoke t
 | Chart | Release | Contains |
 |---|---|---|
 | `charts/car-infra` | `infra` | PostgreSQL (StatefulSet, one volume), RabbitMQ |
-| `charts/car-service` | `auth-service`, `core-service` | the services (step 5a) |
+| `charts/car-service` | `auth-service`, `vehicle-service`, `service-log-service` | the services (step 5a) |
 | `infra/gateway-api/` | not a chart | the Gateway of the environment (step 5b) |
 
 MinIO is not part of an environment any more: the file service and its storage come in
@@ -49,7 +49,7 @@ use the script below.
 ```
 
 Creates `postgres-credentials`, `rabbitmq-credentials`, `auth-service-secrets` and
-`core-service-secrets` with random passwords that agree with each other. It stops if
+`vehicle-service-secrets` and `service-log-service-secrets` with random passwords that agree with each other. It stops if
 any of them exists. Then the registry pull secret. It needs a deploy token with only the
 `read_registry` scope (a token with `read_repository` is refused with 403 when pulling).
 `GITLAB_TOKEN` is a personal token with the `api` scope; this creates the deploy token
@@ -93,7 +93,7 @@ images (GitLab: Deploy, Container registry):
 
 ```bash
 TAG=$(git rev-parse --short=8 main)
-for svc in auth-service core-service; do
+for svc in auth-service vehicle-service service-log-service; do
   helm upgrade --install $svc charts/car-service -n car-tracker-staging \
     -f deploy/$svc/values.yaml -f deploy/$svc/values-staging.yaml --set image.tag=$TAG
 done
@@ -110,16 +110,17 @@ Look at it with `kubectl -n car-tracker-staging logs job/auth-service-migrate`.
 ```
 
 It opens a temporary port-forward, registers a user through the Gateway, logs in,
-creates a vehicle (core-service accepts auth-service's token), lists it and checks that
-a request without a token is refused. Every line must say `PASS`. It leaves one test user
+creates a vehicle (vehicle-service accepts auth-service's token), lists it, adds a service log
+(service-log-service asks vehicle-service who owns the vehicle), refreshes the token pair, logs out
+and checks that requests without a token are refused. Every line must say `PASS`. It leaves one test user
 and one vehicle in that environment's database.
 
 ## Start over
 
 ```bash
-for r in core-service auth-service infra; do helm uninstall $r -n car-tracker-staging 2>/dev/null || true; done
+for r in service-log-service vehicle-service core-service auth-service infra; do helm uninstall $r -n car-tracker-staging 2>/dev/null || true; done
 kubectl -n car-tracker-staging delete pvc postgres-storage-postgres-0 --ignore-not-found
-kubectl -n car-tracker-staging delete secret postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets --ignore-not-found
+kubectl -n car-tracker-staging delete secret postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets core-service-secrets --ignore-not-found
 kubectl -n car-tracker-staging get pods,pvc,secret
 ```
 

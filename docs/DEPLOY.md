@@ -8,7 +8,7 @@ waits for a click on the manual job `deploy-production`. **Nothing here has run 
 Two jobs in `.gitlab-ci.yml`, same script, different environment:
 
 1. read the environment's credentials from the protected file variable `KUBECONFIG_DEPLOY`;
-2. for `auth-service` and `core-service`: `helm upgrade --install` from the charts **in the commit**
+2. for `auth-service`, `vehicle-service` and `service-log-service`: `helm upgrade --install` from the charts **in the commit**
    (`charts/car-service` with `deploy/<service>/values.yaml` and `values-<environment>.yaml`),
    with `image.tag` set to the commit's 8-character id, which is the tag the build job pushed;
 3. `--rollback-on-failure` (`--atomic` on older Helm): if the migration hook or the rollout fails,

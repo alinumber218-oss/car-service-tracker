@@ -102,7 +102,7 @@ fp() { # kind path
     | python3 -c "import sys,json,hashlib; d=json.load(sys.stdin)['data']['data']; print(hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()[:12], len(d))" 2>/dev/null
 }
 for env in staging production; do
-  for n in postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets; do
+  for n in postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets; do
     a=$(fp live "kv/$env/$n"); b=$(fp test "kv/$env/$n")
     if [ -n "$a" ] && [ "$a" = "$b" ]; then ok "kv/$env/$n identical (${a#* } keys)"; else bad "kv/$env/$n differs or is missing (live: ${a:-none}, restored: ${b:-none})"; fi
   done

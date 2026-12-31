@@ -17,7 +17,8 @@ Kubernetes manifests, Terraform) builds on top of this foundation.
 | Component | Status |
 |---|---|
 | **Auth Service** | ✅ Built, tested, boots and serves `/health`. Register/login/refresh/me routes wired to PostgreSQL. |
-| **Core Service** | ✅ Built, tested. Vehicle CRUD + mileage history + service log CRUD, publishes `service_log.created` events to RabbitMQ. |
+| **Vehicle Service** | ✅ Built, tested. Vehicle CRUD + mileage history, and the ownership check that the Service Log Service calls. |
+| **Service Log Service** | ✅ Built, tested. Service log CRUD; asks the Vehicle Service who owns a vehicle; publishes `service_log.created` events to RabbitMQ. (Both replaced the former Core Service in step 7.) |
 | **shared-types** | ✅ Builds. Shared TypeScript interfaces used by both services (and importable by the mobile app). |
 | **Deployment** | ✅ Helm charts in `charts/`, deployed by the pipeline: staging automatically, production by a manual job. Gateway API (Envoy Gateway), secrets from Vault, migrations with Liquibase. See `docs/HELM.md`, `docs/ENVIRONMENTS.md`, `docs/DEPLOY.md`. |
 | **docker-compose.yml** | 🟡 Kept only as a fallback/reference for people without a cluster handy — Kubernetes is now the primary path. |
@@ -50,7 +51,8 @@ car-service-tracker/
 │   └── shared-types/            # shared TS interfaces (User, Vehicle, ServiceLog, events)
 ├── services/
 │   ├── auth-service/            # signup/login/JWT/refresh tokens
-│   └── core-service/            # vehicles + mileage + service logs
+│   ├── vehicle-service/         # vehicles + mileage + the ownership check
+│   └── service-log-service/     # service logs + events (asks vehicle-service about ownership)
 ├── mobile/                      # React Native app - real native android/ + ios/ projects included
 ├── infra/
 │   ├── postgres-init/           # docker-compose fallback: creates one DB per service
@@ -90,7 +92,7 @@ through the Gateway API.
 - **Checking an environment:** `./scripts/helm/smoke-test.sh staging` (registers a user, logs in, adds a vehicle).
 - **Vault after a restart:** `./scripts/vault/unseal-when-ready.sh` (docs/VAULT.md).
 - **Stopping:** `./scripts/linux/k8s-stop-cluster.sh` stops Docker Desktop entirely. To remove an environment run
-  `helm -n car-tracker-staging uninstall auth-service core-service vault-sync infra`; the database volumes stay until
+  `helm -n car-tracker-staging uninstall auth-service vehicle-service service-log-service vault-sync infra`; the database volumes stay until
   you delete the PersistentVolumeClaims.
 
 `k8s/` now holds only MinIO (until Ceph replaces it in step 8); see `k8s/README.md`.
@@ -103,7 +105,8 @@ through the Gateway API.
 ./scripts/dev-up.sh
 ./scripts/migrate.sh
 curl http://localhost:8080/health/auth
-curl http://localhost:8080/health/core
+curl http://localhost:8080/health/vehicle
+curl http://localhost:8080/health/service-log
 ./scripts/dev-down.sh
 ```
 
@@ -140,8 +143,10 @@ cp services/auth-service/.env.example services/auth-service/.env
 npm run dev:auth
 
 # In another terminal:
-cp services/core-service/.env.example services/core-service/.env
-npm run dev:core
+cp services/vehicle-service/.env.example services/vehicle-service/.env
+cp services/service-log-service/.env.example services/service-log-service/.env
+npm run dev:vehicle        # in one terminal
+npm run dev:service-log    # in another
 ```
 
 Each service auto-reloads on file changes (via `tsx watch`).
@@ -164,7 +169,7 @@ npm run test
 
 # Just one service:
 npm run test --workspace=auth-service
-npm run test --workspace=core-service
+npm run test --workspace=vehicle-service --workspace=service-log-service
 ```
 
 Current coverage is intentionally focused on pure logic (token helpers,
@@ -206,10 +211,11 @@ files when running via `dev-up.sh`.
 | Service | Key vars |
 |---|---|
 | `auth-service` | `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` |
-| `core-service` | `VEHICLE_DATABASE_URL`, `SERVICELOG_DATABASE_URL`, `JWT_ACCESS_SECRET` (must match auth-service's), `RABBITMQ_URL` |
+| `vehicle-service` | `VEHICLE_DATABASE_URL`, `JWT_ACCESS_SECRET` (must match auth-service's) |
+| `service-log-service` | `SERVICELOG_DATABASE_URL`, `JWT_ACCESS_SECRET` (same), `VEHICLE_SERVICE_URL` (where the ownership check goes), `RABBITMQ_URL` |
 
 **`JWT_ACCESS_SECRET` must be identical across `auth-service` and
-`core-service`** — Core Service doesn't issue tokens, it only verifies ones
+`vehicle-service` and `service-log-service`** — they don't issue tokens, they only verify ones
 signed by Auth Service.
 
 **Dependency sources (npm/Gradle/Docker) are separate from the above** —
@@ -235,17 +241,25 @@ both Dockerfiles, `.gitlab-ci.yml`) need your real Nexus hostname/credentials.
 
 Rate limits (per pod, 15-minute window, answered with `429` and `Retry-After`): 30 register/login requests per client address, 5 failed logins per e-mail address, 60 refresh requests per client address. Tune with `RATE_LIMIT_AUTH_PER_IP`, `RATE_LIMIT_LOGIN_FAILURES_PER_EMAIL`, `RATE_LIMIT_REFRESH_PER_IP`, `RATE_LIMIT_WINDOW_MS`. If a rotated refresh token is replayed more than 30 seconds after its rotation, every session of that user is ended.
 
-### Core Service (`:4002`, or `/vehicles`, `/service-logs` via gateway `:8080`)
+### Vehicle Service (`:4002`, or `/vehicles` via gateway `:8080`)
 | Method | Path | Description |
 |---|---|---|
 | GET | `/vehicles` | List the authenticated user's vehicles |
 | POST | `/vehicles` | Create a vehicle |
 | GET | `/vehicles/:id` | Get one vehicle |
+| GET | `/vehicles/:id/ownership` | `200 {"owned": true}` if the vehicle is the caller's, otherwise `404`. Used by the Service Log Service (the contract is in `libs/shared-types/src/ownership.ts`) |
 | POST | `/vehicles/:id/mileage` | Log a new mileage reading |
+| GET | `/health` | Health check |
+
+### Service Log Service (`:4003`, or `/service-logs` via gateway `:8080`)
+| Method | Path | Description |
+|---|---|---|
 | GET | `/service-logs?vehicleId=...` | List service logs for a vehicle |
 | GET | `/service-logs/types` | List predefined service type presets |
 | POST | `/service-logs` | Create a service log entry (publishes `service_log.created` event) |
 | GET | `/health` | Health check |
+
+Creating or listing logs asks the Vehicle Service (`VEHICLE_SERVICE_URL`) whether the vehicle belongs to the caller, passing on the caller's own access token. If the Vehicle Service cannot answer, the request fails with `503` and nothing is saved.
 
 All routes except `/health` and `/service-logs/types` require
 `Authorization: Bearer <accessToken>`.

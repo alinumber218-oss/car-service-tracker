@@ -12,7 +12,7 @@ set -euo pipefail
 env="${1:-}"
 case "$env" in staging|production) ;; *) echo "usage: $0 staging|production" >&2; exit 1;; esac
 ns="car-tracker-$env"
-names="postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets"
+names="postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets"
 
 kubectl get namespace "$ns" >/dev/null 2>&1 || kubectl create namespace "$ns"
 for n in $names; do
@@ -39,8 +39,10 @@ create auth-service-secrets \
   --from-literal=DATABASE_URL="postgresql://auth_svc:${auth_pw}@postgres:5432/auth" \
   --from-literal=JWT_ACCESS_SECRET="$access" \
   --from-literal=JWT_REFRESH_SECRET="$refresh"
-create core-service-secrets \
+create vehicle-service-secrets \
   --from-literal=VEHICLE_DATABASE_URL="postgresql://core_svc:${core_pw}@postgres:5432/vehicle" \
+  --from-literal=JWT_ACCESS_SECRET="$access"
+create service-log-service-secrets \
   --from-literal=SERVICELOG_DATABASE_URL="postgresql://core_svc:${core_pw}@postgres:5432/servicelog" \
   --from-literal=JWT_ACCESS_SECRET="$access" \
   --from-literal=RABBITMQ_URL="amqp://app:${mq_pw}@rabbitmq:5672"

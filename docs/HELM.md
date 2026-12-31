@@ -21,7 +21,8 @@ deploy/auth-service/
   values.yaml                  settings shared by every environment
   values-staging.yaml          replicas, hostname, CORS origin
   values-production.yaml
-deploy/core-service/           same three files
+deploy/vehicle-service/        same three files
+deploy/service-log-service/    same three files
 scripts/helm/check.sh          lint and render every service and environment
 ```
 
@@ -47,22 +48,23 @@ helm upgrade --install auth-service charts/car-service \
 
 Use `-n car-tracker-production` and `values-production.yaml` for production. The
 release is named after the service, so the Kubernetes objects are `auth-service`
-and `core-service`, as before.
+`vehicle-service` and `service-log-service`.
 
 ## What must exist first, per namespace
 
 1. **The Gateway** named `car-tracker-gateway` (step 5b). Without it the HTTPRoute is
    accepted but not attached. Set `route.enabled=false` to install without it.
 2. **The databases and RabbitMQ** (step 5c). The migrate hook and the services need them.
-3. **The Secrets** `auth-service-secrets` and `core-service-secrets`. Until Vault
+3. **The Secrets** `auth-service-secrets`, `vehicle-service-secrets` and `service-log-service-secrets`. Until Vault
    delivers them (step 5d), create them by hand and never commit them:
 
    | Secret | Keys |
    |---|---|
    | `auth-service-secrets` | `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` |
-   | `core-service-secrets` | `VEHICLE_DATABASE_URL`, `SERVICELOG_DATABASE_URL`, `JWT_ACCESS_SECRET`, `RABBITMQ_URL` |
+   | `vehicle-service-secrets` | `VEHICLE_DATABASE_URL`, `JWT_ACCESS_SECRET` |
+   | `service-log-service-secrets` | `SERVICELOG_DATABASE_URL`, `JWT_ACCESS_SECRET`, `RABBITMQ_URL` |
 
-   `JWT_ACCESS_SECRET` must be identical in both. `RABBITMQ_URL` is in the Secret
+   `JWT_ACCESS_SECRET` must be identical in all three. `RABBITMQ_URL` is in the Secret
    (it contains the password); the old ConfigMap held it in plain text.
 
    ```bash

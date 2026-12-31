@@ -1,0 +1,33 @@
+# service-log-service: settings shared by every environment
+nameOverride: service-log-service
+fullnameOverride: service-log-service
+
+image:
+  repository: ali-devops:5050/mygroup/car-service/service-log-service
+
+# Created once per namespace from a GitLab deploy token (docs/ENVIRONMENTS.md)
+imagePullSecrets:
+  - name: gitlab-registry
+
+service:
+  port: 4003
+
+config:
+  NODE_ENV: production
+  SERVICE_LOG_EVENTS_EXCHANGE: service-log-events
+  # vehicle-service, in the same namespace (its Service is named vehicle-service). The ownership check goes here.
+  VEHICLE_SERVICE_URL: http://vehicle-service:4002
+
+route:
+  enabled: true
+  parentRefs:
+    - name: car-tracker-gateway
+  paths:
+    - /service-logs
+
+# Database migrations: this service's Liquibase image (built by the pipeline, same tag as the service)
+migrate:
+  image:
+    repository: ali-devops:5050/mygroup/car-service/service-log-service-migrations
+  args:
+    - "SERVICELOG_DATABASE_URL:servicelog"

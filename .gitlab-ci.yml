@@ -40,7 +40,7 @@ variables:
 
 # ---------------------------------------------------------------------------
 # Which changes should trigger which service. Shared inputs (the shared-types
-# library, the lockfile, this file) trigger both.
+# library, the lockfile, this file) trigger all of them.
 # ---------------------------------------------------------------------------
 .auth_paths: &auth_paths
   - services/auth-service/**/*
@@ -49,8 +49,15 @@ variables:
   - package-lock.json
   - .gitlab-ci.yml
 
-.core_paths: &core_paths
-  - services/core-service/**/*
+.vehicle_paths: &vehicle_paths
+  - services/vehicle-service/**/*
+  - libs/shared-types/**/*
+  - package.json
+  - package-lock.json
+  - .gitlab-ci.yml
+
+.servicelog_paths: &servicelog_paths
+  - services/service-log-service/**/*
   - libs/shared-types/**/*
   - package.json
   - package-lock.json
@@ -87,15 +94,25 @@ lint:auth-service:
   rules:
     - changes: *auth_paths
 
-lint:core-service:
+lint:vehicle-service:
   <<: *node_service_template
   stage: lint
   variables:
-    SERVICE_PATH: services/core-service
+    SERVICE_PATH: services/vehicle-service
   script:
     - npm run lint
   rules:
-    - changes: *core_paths
+    - changes: *vehicle_paths
+
+lint:service-log-service:
+  <<: *node_service_template
+  stage: lint
+  variables:
+    SERVICE_PATH: services/service-log-service
+  script:
+    - npm run lint
+  rules:
+    - changes: *servicelog_paths
 
 # Fails when the CI image, the Dockerfiles and package.json "engines"
 # disagree about the Node version.
@@ -135,7 +152,7 @@ secret-detection:
 # ---------------------------------------------------------------------------
 # Tests. Each job starts a throwaway PostgreSQL so the integration tests run
 # (without TEST_DATABASE_URL they are skipped and the job only proves the unit
-# tests). core-service's "pretest" script builds libs/shared-types first.
+# tests). The services' "pretest" script builds libs/shared-types first.
 # ---------------------------------------------------------------------------
 .test_template: &test_template
   <<: *node_service_template
@@ -165,10 +182,10 @@ test:auth-service:
   rules:
     - changes: *auth_paths
 
-test:core-service:
+test:vehicle-service:
   <<: *test_template
   variables:
-    SERVICE_PATH: services/core-service
+    SERVICE_PATH: services/vehicle-service
     POSTGRES_PASSWORD: test
     TEST_DATABASE_URL: "postgresql://postgres:test@${TEST_DB_HOST}:5432/postgres"
   artifacts:
@@ -176,9 +193,24 @@ test:core-service:
     reports:
       coverage_report:
         coverage_format: cobertura
-        path: services/core-service/coverage/cobertura-coverage.xml
+        path: services/vehicle-service/coverage/cobertura-coverage.xml
   rules:
-    - changes: *core_paths
+    - changes: *vehicle_paths
+
+test:service-log-service:
+  <<: *test_template
+  variables:
+    SERVICE_PATH: services/service-log-service
+    POSTGRES_PASSWORD: test
+    TEST_DATABASE_URL: "postgresql://postgres:test@${TEST_DB_HOST}:5432/postgres"
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: services/service-log-service/coverage/cobertura-coverage.xml
+  rules:
+    - changes: *servicelog_paths
 
 # Only runs once SONAR_HOST_URL is configured, so the pipeline stays green
 # before SonarQube exists.
@@ -190,7 +222,9 @@ sonarqube-scan:
   needs:
     - job: test:auth-service
       optional: true
-    - job: test:core-service
+    - job: test:vehicle-service
+      optional: true
+    - job: test:service-log-service
       optional: true
   script:
     - sonar-scanner
@@ -205,8 +239,8 @@ sonarqube-scan:
     - if: '$SONAR_HOST_URL && $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ---------------------------------------------------------------------------
-# Build & scan - on every commit to main, BOTH services. The deploy jobs set
-# both deployments to this commit's tag, so both images must exist for it.
+# Build & scan - on every commit to main, ALL services. The deploy jobs set
+# every deployment to this commit's tag, so every image must exist for it.
 # The Dockerfiles must be built from the repository root (context ".").
 # ---------------------------------------------------------------------------
 .build_template: &build_template
@@ -255,16 +289,28 @@ build:auth-service:
     - job: test:auth-service
       optional: true
 
-build:core-service:
+build:vehicle-service:
   <<: *build_template
   variables:
-    SERVICE_NAME: core-service
-    SERVICE_PATH: services/core-service
+    SERVICE_NAME: vehicle-service
+    SERVICE_PATH: services/vehicle-service
     DOCKER_BUILDKIT: "1"
     DOCKER_HOST: tcp://localhost:2375
     DOCKER_TLS_CERTDIR: ""
   needs:
-    - job: test:core-service
+    - job: test:vehicle-service
+      optional: true
+
+build:service-log-service:
+  <<: *build_template
+  variables:
+    SERVICE_NAME: service-log-service
+    SERVICE_PATH: services/service-log-service
+    DOCKER_BUILDKIT: "1"
+    DOCKER_HOST: tcp://localhost:2375
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: test:service-log-service
       optional: true
 
 .scan_template: &scan_template
@@ -304,22 +350,34 @@ scan:auth-service:
     TRIVY_CACHE_DIR: /trivy-cache
   needs: ["build:auth-service"]
 
-scan:core-service:
+scan:vehicle-service:
   <<: *scan_template
   variables:
-    SERVICE_NAME: core-service
+    SERVICE_NAME: vehicle-service
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
     # The registry is plain HTTP.
     TRIVY_NON_SSL: "true"
     TRIVY_INSECURE: "true"
     TRIVY_CACHE_DIR: /trivy-cache
-  needs: ["build:core-service"]
+  needs: ["build:vehicle-service"]
+
+scan:service-log-service:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: service-log-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    # The registry is plain HTTP.
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: ["build:service-log-service"]
 
 # ---------------------------------------------------------------------------
 # Deploy - Helm, from this repository's charts, into the environment's namespace, with the
 # protected file variable KUBECONFIG_DEPLOY of that environment (scripts/deploy/setup-deployer.sh).
-# Only the two services are deployed here; infrastructure, secrets and gateways are installed
+# Only the services are deployed here; infrastructure, secrets and gateways are installed
 # by hand (docs/ENVIRONMENTS.md). Production waits for a click.
 # ---------------------------------------------------------------------------
 .deploy_template: &deploy_template
@@ -331,11 +389,19 @@ scan:core-service:
     - export KUBECONFIG="$KUBECONFIG_DEPLOY"
     - if helm upgrade --help | grep -q -- '--rollback-on-failure'; then ROLLBACK=--rollback-on-failure; else ROLLBACK=--atomic; fi
     - |
-      for svc in auth-service core-service; do
+      for svc in auth-service vehicle-service service-log-service; do
         helm upgrade --install "$svc" charts/car-service -n "car-tracker-$DEPLOY_ENV" \
           -f "deploy/$svc/values.yaml" -f "deploy/$svc/values-$DEPLOY_ENV.yaml" \
           --set-string image.tag="$CI_COMMIT_SHORT_SHA" $ROLLBACK --timeout 5m
       done
+    # Cutover from the old core-service (step 7): while both exist the OLDER route wins, so the old one keeps
+    # serving until now; removing it hands /vehicles and /service-logs to the two new services. Does nothing
+    # once core-service is gone.
+    - |
+      if helm status core-service -n "car-tracker-$DEPLOY_ENV" >/dev/null 2>&1; then
+        echo "Removing the old core-service release; vehicle-service and service-log-service are healthy"
+        helm uninstall core-service -n "car-tracker-$DEPLOY_ENV"
+      fi
     - helm list -n "car-tracker-$DEPLOY_ENV"
 
 deploy-staging:
@@ -470,11 +536,21 @@ build:auth-migrations:
     DOCKER_TLS_CERTDIR: ""
   script: *migration_build_script
 
-build:core-migrations:
+build:vehicle-migrations:
   <<: *build_template
   variables:
-    SERVICE_NAME: core-service-migrations
-    SERVICE: core-service
+    SERVICE_NAME: vehicle-service-migrations
+    SERVICE: vehicle-service
+    DOCKER_BUILDKIT: "1"
+    DOCKER_HOST: tcp://localhost:2375
+    DOCKER_TLS_CERTDIR: ""
+  script: *migration_build_script
+
+build:service-log-migrations:
+  <<: *build_template
+  variables:
+    SERVICE_NAME: service-log-service-migrations
+    SERVICE: service-log-service
     DOCKER_BUILDKIT: "1"
     DOCKER_HOST: tcp://localhost:2375
     DOCKER_TLS_CERTDIR: ""
@@ -492,16 +568,28 @@ scan:auth-migrations:
   needs: ["build:auth-migrations"]
   allow_failure: true
 
-scan:core-migrations:
+scan:vehicle-migrations:
   <<: *scan_template
   variables:
-    SERVICE_NAME: core-service-migrations
+    SERVICE_NAME: vehicle-service-migrations
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
     TRIVY_NON_SSL: "true"
     TRIVY_INSECURE: "true"
     TRIVY_CACHE_DIR: /trivy-cache
-  needs: ["build:core-migrations"]
+  needs: ["build:vehicle-migrations"]
+  allow_failure: true
+
+scan:service-log-migrations:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: service-log-service-migrations
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: ["build:service-log-migrations"]
   allow_failure: true
 
 # ---------------------------------------------------------------------------
@@ -523,10 +611,23 @@ scan:weekly:auth-service:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
-scan:weekly:core-service:
+scan:weekly:vehicle-service:
   <<: *scan_template
   variables:
-    SERVICE_NAME: core-service
+    SERVICE_NAME: vehicle-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+scan:weekly:service-log-service:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: service-log-service
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
     TRIVY_NON_SSL: "true"
@@ -549,10 +650,23 @@ scan:weekly:auth-migrations:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
-scan:weekly:core-migrations:
+scan:weekly:vehicle-migrations:
   <<: *scan_template
   variables:
-    SERVICE_NAME: core-service-migrations
+    SERVICE_NAME: vehicle-service-migrations
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+scan:weekly:service-log-migrations:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: service-log-service-migrations
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
     TRIVY_NON_SSL: "true"

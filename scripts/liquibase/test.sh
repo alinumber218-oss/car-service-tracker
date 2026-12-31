@@ -21,7 +21,7 @@ trap cleanup EXIT
 
 echo "--- 1. build the migration images and load them into the nodes"
 sh scripts/liquibase/fetch-driver.sh || { echo "FAIL  the driver could not be fetched"; exit 1; }
-for svc in auth-service core-service; do
+for svc in auth-service vehicle-service service-log-service; do
   img="car-migrations-${svc%-service}:test"
   if docker build -q -f db/liquibase/Dockerfile --build-arg SERVICE="$svc" --build-arg LIQUIBASE_IMAGE="${LIQUIBASE_IMAGE:-ali-devops:8081/docker-group/liquibase/liquibase}" --build-arg LIQUIBASE_TAG="$LIQUIBASE_TAG" \
        -t "$img" . >/dev/null; then
@@ -65,11 +65,13 @@ showlog() { echo "      --- last lines of the log:"; tail -n 12 "/tmp/$1.log" | 
 count() { sql -d "$1" -c "$2" 2>/dev/null; }
 
 A="DATABASE_URL=postgresql://auth_svc:testpw@pg:5432/auth"
-C="VEHICLE_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/vehicle SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelog"
+V="VEHICLE_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/vehicle"
+S="SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelog"
 
 echo "--- 3. empty databases"
 runmig mig-auth car-migrations-auth:test "$A" DATABASE_URL:. && ok "auth-service: migrated an empty database" || { bad "auth-service migration failed"; showlog mig-auth; }
-runmig mig-core car-migrations-core:test "$C" VEHICLE_DATABASE_URL:vehicle SERVICELOG_DATABASE_URL:servicelog && ok "core-service: migrated two empty databases" || { bad "core-service migration failed"; showlog mig-core; }
+runmig mig-veh car-migrations-vehicle:test "$V" VEHICLE_DATABASE_URL:vehicle && ok "vehicle-service: migrated an empty database" || { bad "vehicle-service migration failed"; showlog mig-veh; }
+runmig mig-slog car-migrations-service-log:test "$S" SERVICELOG_DATABASE_URL:servicelog && ok "service-log-service: migrated an empty database" || { bad "service-log-service migration failed"; showlog mig-slog; }
 [ "$(count auth "select count(*) from information_schema.tables where table_schema='public' and table_name in ('users','refresh_tokens')")" = "2" ] && ok "auth: users and refresh_tokens exist" || bad "auth tables missing"
 [ "$(count vehicle "select count(*) from information_schema.tables where table_schema='public' and table_name in ('vehicles','mileage_history')")" = "2" ] && ok "vehicle: vehicles and mileage_history exist" || bad "vehicle tables missing"
 types=$(count servicelog "select count(*) from service_types")
@@ -80,19 +82,20 @@ done
 
 echo "--- 4. a second run changes nothing"
 runmig mig-auth2 car-migrations-auth:test "$A" DATABASE_URL:. && ok "auth-service: second run succeeds" || { bad "auth-service second run failed"; showlog mig-auth2; }
-runmig mig-core2 car-migrations-core:test "$C" VEHICLE_DATABASE_URL:vehicle SERVICELOG_DATABASE_URL:servicelog && ok "core-service: second run succeeds" || { bad "core-service second run failed"; showlog mig-core2; }
+runmig mig-veh2 car-migrations-vehicle:test "$V" VEHICLE_DATABASE_URL:vehicle && ok "vehicle-service: second run succeeds" || { bad "vehicle-service second run failed"; showlog mig-veh2; }
+runmig mig-slog2 car-migrations-service-log:test "$S" SERVICELOG_DATABASE_URL:servicelog && ok "service-log-service: second run succeeds" || { bad "service-log-service second run failed"; showlog mig-slog2; }
 for db in auth vehicle servicelog; do
   [ "$(count $db "select count(*) from databasechangelog")" = "1" ] && ok "$db: still 1 recorded change" || bad "$db: the changelog table changed on the second run"
 done
 
-echo "--- 5. databases made by the OLD migration runner"
-kubectl -n "$tns" exec -i pg -- psql -U auth_svc -d authold -v ON_ERROR_STOP=1 -q -f - < services/auth-service/src/db/migrations/001_init.sql >/dev/null 2>&1 && ok "old schema applied to authold" || bad "could not apply the old auth SQL"
-kubectl -n "$tns" exec -i pg -- psql -U core_svc -d servicelogold -v ON_ERROR_STOP=1 -q -f - < services/core-service/src/db/migrations/servicelog/001_init.sql >/dev/null 2>&1 && ok "old schema applied to servicelogold" || bad "could not apply the old servicelog SQL"
+echo "--- 5. databases that already have the schema (made before Liquibase by the old runner, whose SQL is the first changeset)"
+kubectl -n "$tns" exec -i pg -- psql -U auth_svc -d authold -v ON_ERROR_STOP=1 -q -f - < services/auth-service/db/changelog/001-init.sql >/dev/null 2>&1 && ok "old schema applied to authold" || bad "could not apply the old auth SQL"
+kubectl -n "$tns" exec -i pg -- psql -U core_svc -d servicelogold -v ON_ERROR_STOP=1 -q -f - < services/service-log-service/db/changelog/servicelog/001-init.sql >/dev/null 2>&1 && ok "old schema applied to servicelogold" || bad "could not apply the old servicelog SQL"
 before=$(count authold "select count(*) from users")
 runmig mig-auth3 car-migrations-auth:test "DATABASE_URL=postgresql://auth_svc:testpw@pg:5432/authold" DATABASE_URL:. && ok "auth-service: Liquibase adopted the existing database" || { bad "adopting authold failed"; showlog mig-auth3; }
 [ "$(count authold "select count(*) from databasechangelog")" = "1" ] && ok "authold: recorded 1 change" || bad "authold: databasechangelog is not 1 row"
 [ "$(count authold "select count(*) from users")" = "$before" ] && ok "authold: existing rows untouched" || bad "authold: rows changed"
-runmig mig-core3 car-migrations-core:test "VEHICLE_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/vehicle SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelogold" VEHICLE_DATABASE_URL:vehicle SERVICELOG_DATABASE_URL:servicelog && ok "core-service: Liquibase adopted servicelogold" || { bad "adopting servicelogold failed"; showlog mig-core3; }
+runmig mig-slog3 car-migrations-service-log:test "SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelogold" SERVICELOG_DATABASE_URL:servicelog && ok "service-log-service: Liquibase adopted servicelogold" || { bad "adopting servicelogold failed"; showlog mig-slog3; }
 [ "$(count servicelogold "select count(*) from service_types")" = "$types" ] && ok "servicelogold: same service types as a fresh database ($types)" || bad "servicelogold: service types differ from a fresh database"
 
 [ "$fail" -eq 0 ] && echo "Liquibase test passed: empty databases are created, repeats change nothing, old databases are adopted." || { echo "Liquibase test FAILED."; exit 1; }

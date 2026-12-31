@@ -25,13 +25,20 @@ DOCKER_BUILDKIT=1 docker build \
   -f services/auth-service/Dockerfile \
   -t auth-service:local .
 
-echo "Building core-service:local (BASE_REGISTRY=$BASE_REGISTRY)..."
+echo "Building vehicle-service:local (BASE_REGISTRY=$BASE_REGISTRY)..."
 DOCKER_BUILDKIT=1 docker build \
   --build-arg BASE_REGISTRY="$BASE_REGISTRY" \
   --secret id=npm_token,src="$NPM_TOKEN_FILE" \
-  -f services/core-service/Dockerfile \
-  -t core-service:local .
+  -f services/vehicle-service/Dockerfile \
+  -t vehicle-service:local .
+
+echo "Building service-log-service:local (BASE_REGISTRY=$BASE_REGISTRY)..."
+DOCKER_BUILDKIT=1 docker build \
+  --build-arg BASE_REGISTRY="$BASE_REGISTRY" \
+  --secret id=npm_token,src="$NPM_TOKEN_FILE" \
+  -f services/service-log-service/Dockerfile \
+  -t service-log-service:local .
 
 echo ""
 echo "Images built:"
-docker images | grep -E "^(auth-service|core-service)\s" || true
+docker images | grep -E "^(auth-service|vehicle-service|service-log-service)\s" || true

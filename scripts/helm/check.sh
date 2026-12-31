@@ -21,7 +21,7 @@ check() { # name chart namespace values...
 }
 [ "${1:-}" = "show" ] && SHOW=1
 for env in staging production; do
-  for svc in auth-service core-service; do
+  for svc in auth-service vehicle-service service-log-service; do
     check "$svc" charts/car-service "car-tracker-$env" \
       -f "deploy/$svc/values.yaml" -f "deploy/$svc/values-$env.yaml" --set image.tag=check
   done

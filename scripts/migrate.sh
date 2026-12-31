@@ -26,11 +26,16 @@ build auth-service car-migrations-auth:dev
 docker run --rm --network "$net" -e DATABASE_URL="$(url auth-service DATABASE_URL)" \
   car-migrations-auth:dev DATABASE_URL:.
 
-echo "Running Core Service migrations (vehicle + servicelog databases)..."
-build core-service car-migrations-core:dev
+echo "Running Vehicle Service migrations (vehicle database)..."
+build vehicle-service car-migrations-vehicle:dev
 docker run --rm --network "$net" \
-  -e VEHICLE_DATABASE_URL="$(url core-service VEHICLE_DATABASE_URL)" \
-  -e SERVICELOG_DATABASE_URL="$(url core-service SERVICELOG_DATABASE_URL)" \
-  car-migrations-core:dev VEHICLE_DATABASE_URL:vehicle SERVICELOG_DATABASE_URL:servicelog
+  -e VEHICLE_DATABASE_URL="$(url vehicle-service VEHICLE_DATABASE_URL)" \
+  car-migrations-vehicle:dev VEHICLE_DATABASE_URL:vehicle
+
+echo "Running Service Log Service migrations (servicelog database)..."
+build service-log-service car-migrations-servicelog:dev
+docker run --rm --network "$net" \
+  -e SERVICELOG_DATABASE_URL="$(url service-log-service SERVICELOG_DATABASE_URL)" \
+  car-migrations-servicelog:dev SERVICELOG_DATABASE_URL:servicelog
 
 echo "Migrations complete."

@@ -7,7 +7,7 @@ set -euo pipefail
 env="${1:-}"
 case "$env" in staging|production) ;; *) echo "usage: $0 staging|production" >&2; exit 1;; esac
 vns=vault; pod=vault-0
-names="postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets"
+names="postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets"
 keys="${VAULT_KEYS_DIR:-$HOME/.car-tracker-vault}/init.json"
 [ -r "$keys" ] || { echo "Cannot read $keys" >&2; exit 1; }
 v()   { kubectl -n "$vns" exec "$pod" -- vault "$@"; }
@@ -35,9 +35,10 @@ print(json.dumps({
   "rabbitmq-credentials": {"RABBITMQ_DEFAULT_USER": "app", "RABBITMQ_DEFAULT_PASS": mq},
   "auth-service-secrets": {"DATABASE_URL": f"postgresql://auth_svc:{auth_pw}@postgres:5432/auth",
                            "JWT_ACCESS_SECRET": access, "JWT_REFRESH_SECRET": refresh},
-  "core-service-secrets": {"VEHICLE_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/vehicle",
-                           "SERVICELOG_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/servicelog",
-                           "JWT_ACCESS_SECRET": access, "RABBITMQ_URL": f"amqp://app:{mq}@rabbitmq:5672"},
+  "vehicle-service-secrets": {"VEHICLE_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/vehicle",
+                              "JWT_ACCESS_SECRET": access},
+  "service-log-service-secrets": {"SERVICELOG_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/servicelog",
+                                  "JWT_ACCESS_SECRET": access, "RABBITMQ_URL": f"amqp://app:{mq}@rabbitmq:5672"},
 }))
 PY
 )

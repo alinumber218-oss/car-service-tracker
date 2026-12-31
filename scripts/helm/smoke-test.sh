@@ -1,6 +1,7 @@
 #!/bin/sh
 # End-to-end check of one environment through the Gateway: register a user, log in,
-# create a vehicle and list it, then refresh (rotation) and log out.
+# create a vehicle and list it, add a service log to it (which makes service-log-service ask vehicle-service
+# who owns the vehicle), then refresh (rotation) and log out.
 #   ./scripts/helm/smoke-test.sh staging          from your Mac: opens a temporary port-forward
 #   GATEWAY_URL=http://<proxy-service>.envoy-gateway-system.svc.cluster.local \
 #     ./scripts/helm/smoke-test.sh staging        from inside the cluster (the pipeline job): no kubectl
@@ -33,18 +34,19 @@ done
 fail=0
 # call METHOD PATH [TOKEN] [JSON]  ->  sets $status and $body
 call() {
-  method=$1; path=$2; token=${3:-}; data=${4:-}
-  set -- -s --max-time 20 -w '\n%{http_code}' -X "$method" -H "Host: $host" -H "Content-Type: application/json"
-  [ -n "$token" ] && set -- "$@" -H "Authorization: Bearer $token"
-  [ -n "$data" ] && set -- "$@" -d "$data"
-  out=$(curl "$@" "$base$path")
-  status=$(printf '%s' "$out" | tail -n1)
-  body=$(printf '%s' "$out" | sed '$d')
+  # sh has no "local": the names here start with c_ so they cannot overwrite the caller's variables
+  c_method=$1; c_path=$2; c_token=${3:-}; c_data=${4:-}
+  set -- -s --max-time 20 -w '\n%{http_code}' -X "$c_method" -H "Host: $host" -H "Content-Type: application/json"
+  [ -n "$c_token" ] && set -- "$@" -H "Authorization: Bearer $c_token"
+  [ -n "$c_data" ] && set -- "$@" -d "$c_data"
+  c_out=$(curl "$@" "$base$c_path")
+  status=$(printf '%s' "$c_out" | tail -n1)
+  body=$(printf '%s' "$c_out" | sed '$d')
 }
 expect() { # label expected
   if [ "$status" = "$2" ]; then echo "PASS  $1 ($status)"; else echo "FAIL  $1: expected $2, got ${status:-no answer}"; echo "      $body" | cut -c1-300; fail=1; fi
 }
-# json_get KEY -> the first string value of KEY in $body
+# json_get KEY -> the string value of KEY in $body (the last one, if the key repeats)
 json_get() { printf '%s' "$body" | sed -n 's/.*"'"$1"'" *: *"\([^"]*\)".*/\1/p' | head -n1; }
 
 email="smoke-$(date +%s)-$$@example.com"; pw="smoke-test-$(date +%s)$$"
@@ -58,7 +60,8 @@ token=$(json_get accessToken); refresh=$(json_get refreshToken)
 [ -n "$refresh" ] || { echo "FAIL  no refresh token in the login response"; exit 1; }
 
 call POST /vehicles "$token" '{"make":"Test","model":"Smoke","year":2020,"currentMileage":1000}'
-expect "create a vehicle (core-service accepts auth-service's token)" 201
+expect "create a vehicle (vehicle-service accepts auth-service's token)" 201
+vehicle_id=$(json_get id)
 
 call GET /vehicles "$token"
 expect "list vehicles" 200
@@ -67,6 +70,16 @@ echo "      vehicles returned: $count"
 
 call GET /vehicles ""
 expect "no token is refused" 401
+
+# service logs: a different service, which checks ownership with vehicle-service
+call POST /service-logs "$token" "{\"vehicleId\":\"$vehicle_id\",\"serviceTypeId\":1,\"serviceDate\":\"2026-01-15\",\"cost\":49.5}"
+expect "create a service log (ownership checked by vehicle-service)" 201
+call GET "/service-logs?vehicleId=$vehicle_id" "$token"
+expect "list the service logs of the vehicle" 200
+call POST /service-logs "$token" '{"vehicleId":"00000000-0000-4000-8000-000000000000","serviceDate":"2026-01-15"}'
+expect "a vehicle that is not yours is refused" 404
+call GET "/service-logs?vehicleId=$vehicle_id" ""
+expect "service logs without a token are refused" 401
 
 # refresh-token rotation: a refresh token works once; the new one replaces it
 call POST /auth/refresh "" "{\"refreshToken\":\"$refresh\"}"

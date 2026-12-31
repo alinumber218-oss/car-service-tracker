@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copies the four Secrets an environment already has into Vault, with the SAME values, so the
+# Copies the five Secrets an environment already has into Vault, with the SAME values, so the
 # running database keeps working (its role passwords cannot change by writing to Vault).
 # After this, Vault is the source of truth; the operator keeps the Secrets in step with it.
 #   ./scripts/vault/import-from-k8s.sh staging
@@ -9,7 +9,7 @@ set -euo pipefail
 env="${1:-}"; force=0; [ "${2:-}" = "--force" ] && force=1
 case "$env" in staging|production) ;; *) echo "usage: $0 staging|production [--force]" >&2; exit 1;; esac
 ns="car-tracker-$env"; vns=vault; pod=vault-0
-names="postgres-credentials rabbitmq-credentials auth-service-secrets core-service-secrets"
+names="postgres-credentials rabbitmq-credentials auth-service-secrets vehicle-service-secrets service-log-service-secrets"
 keys="${VAULT_KEYS_DIR:-$HOME/.car-tracker-vault}/init.json"
 [ -r "$keys" ] || { echo "Cannot read $keys" >&2; exit 1; }
 v()   { kubectl -n "$vns" exec "$pod" -- vault "$@"; }

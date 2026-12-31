@@ -26,8 +26,8 @@ That is fine for this project. If you ever distribute it, check the terms first;
 
 ```
 services/auth-service/db/changelog/        changelog.xml, 001-init.sql
-services/core-service/db/changelog/vehicle/      changelog.xml, 001-init.sql
-services/core-service/db/changelog/servicelog/   changelog.xml, 001-init.sql
+services/vehicle-service/db/changelog/vehicle/          changelog.xml, 001-init.sql
+services/service-log-service/db/changelog/servicelog/   changelog.xml, 001-init.sql
 db/liquibase/Dockerfile                    the migration image (build from the repository root)
 db/liquibase/run-migrations.sh             splits the URLs, runs "liquibase update" per database
 db/liquibase/versions.env                  image tag, driver version and checksum (pin-versions.sh)

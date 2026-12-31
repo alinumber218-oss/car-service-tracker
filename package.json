@@ -12,7 +12,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "dev:auth": "npm run dev --workspace=auth-service",
-    "dev:core": "npm run dev --workspace=core-service"
+    "dev:vehicle": "npm run dev --workspace=vehicle-service",
+    "dev:service-log": "npm run dev --workspace=service-log-service"
   },
   "engines": {
     "node": ">=22.0.0"

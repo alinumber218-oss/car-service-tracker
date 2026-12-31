@@ -17,8 +17,17 @@ and `docs/history/steps/`. Do not copy details here: link to them.
 - Feature flags: a `features` map in the Helm values becomes `FEATURE_<NAME>` settings, and each service has an
   `isEnabled()` helper. See CONTRIBUTING.md.
 - CONTRIBUTING.md and this changelog.
+- `smoke:staging` pipeline job: after every staging deploy it registers a user, logs in, creates a vehicle and a
+  service log, refreshes and logs out through the Gateway.
 - Weekly image scan: a pipeline schedule (Mondays 10:00 Pacific) scans the images of main's newest commit against
   a refreshed vulnerability database; scheduled pipelines never build or deploy.
+
+### Changed
+- core-service is split into **vehicle-service** (`/vehicles`, plus the new `GET /vehicles/:id/ownership`) and
+  **service-log-service** (`/service-logs`, port 4003). The Service Log Service no longer reads the vehicle database:
+  it asks the Vehicle Service, passing on the user's token, and answers 503 if it gets no answer. The contract is in
+  `libs/shared-types/src/ownership.ts` and is tested on both sides. Vault paths, Helm releases, migration images and
+  pipeline jobs are split the same way; the pipeline removes the old `core-service` release on its next deploy.
 
 
 ## [0.6.0] - 2026-12-30

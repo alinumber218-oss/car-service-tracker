@@ -62,7 +62,7 @@ environment variables for this. Put the following in `~/.gradle/gradle.propertie
 ## Docker images
 The Dockerfiles must be built from the **repository root** (the services are npm
 workspaces sharing one lockfile and `libs/shared-types`):
-`docker build -f services/core-service/Dockerfile ... .` - or run
+`docker build -f services/vehicle-service/Dockerfile ... .` - or run
 `./scripts/linux/k8s-build-images.sh`. Building inside `services/<name>` fails
 with `"/tsconfig.json": not found`-style errors. Images use Node 24 LTS.
 

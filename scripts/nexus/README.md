@@ -35,7 +35,7 @@ Use `--url` or `--user` to change the Nexus address or user.
 
 **Try each ecosystem**
 - npm:
-  `export NEXUS_NPM_TOKEN="$(cat secrets/nexus_npm_token.txt)"`, then in `services/core-service`:
+  `export NEXUS_NPM_TOKEN="$(cat secrets/nexus_npm_token.txt)"`, then in `services/vehicle-service`:
   `npm install --dry-run`. Then look in Nexus: Browse, `npmjs-proxy`.
 - Docker builds:
   `./scripts/linux/k8s-build-images.sh`. If the build says `ali-devops` cannot be found, first run
