@@ -1,4 +1,5 @@
-import { api, setAccessToken } from './api';
+import { api, restoreAccessToken, setAccessToken } from './api';
+import { clearRefreshToken, saveRefreshToken } from './tokenStore';
 
 export interface LoginPayload {
   email: string;
@@ -9,19 +10,34 @@ export interface RegisterPayload extends LoginPayload {
   displayName?: string;
 }
 
+async function keepTokens(data: any) {
+  setAccessToken(data.tokens.accessToken);
+  await saveRefreshToken(data.tokens.refreshToken);
+}
+
 export async function login(payload: LoginPayload) {
   const { data } = await api.post('/auth/login', payload);
-  setAccessToken(data.tokens.accessToken);
+  await keepTokens(data);
   return data;
 }
 
 export async function register(payload: RegisterPayload) {
   const { data } = await api.post('/auth/register', payload);
-  setAccessToken(data.tokens.accessToken);
+  await keepTokens(data);
   return data;
 }
 
 export async function fetchMe() {
   const { data } = await api.get('/auth/me');
   return data.user;
+}
+
+/** At app start: true when the phone still holds a valid login. */
+export function restoreSession(): Promise<boolean> {
+  return restoreAccessToken();
+}
+
+export async function logout() {
+  setAccessToken(null);
+  await clearRefreshToken();
 }

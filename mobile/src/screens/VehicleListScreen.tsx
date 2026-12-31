@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { listVehicles } from '../services/vehicleApi';
+import { errorMessage } from '../utils/errorMessage';
 
 interface Vehicle {
   id: string;
@@ -16,13 +17,16 @@ interface Vehicle {
 export default function VehicleListScreen({ navigation }: any) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
       setLoading(true);
+      setError(null);
       listVehicles()
         .then((data) => active && setVehicles(data))
+        .catch((err) => active && setError(errorMessage(err, 'Could not load your vehicles.')))
         .finally(() => active && setLoading(false));
       return () => {
         active = false;
@@ -34,10 +38,13 @@ export default function VehicleListScreen({ navigation }: any) {
     <View style={styles.container}>
       <Text style={styles.title}>Your Vehicles</Text>
       {loading && <Text>Loading...</Text>}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
       <FlatList
         data={vehicles}
         keyExtractor={(item) => item.id}
-        ListEmptyComponent={!loading ? <Text>No vehicles yet. Add your first one!</Text> : null}
+        ListEmptyComponent={
+          !loading && !error ? <Text>No vehicles yet. Add your first one!</Text> : null
+        }
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.card}
@@ -60,6 +67,7 @@ export default function VehicleListScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
   title: { fontSize: 22, fontWeight: '600', marginBottom: 16 },
+  error: { color: 'red', marginBottom: 12 },
   card: {
     padding: 16,
     borderRadius: 8,

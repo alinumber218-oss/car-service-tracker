@@ -10,8 +10,11 @@ import App from '../App';
 import {it} from '@jest/globals';
 
 // Note: test renderer must be required after react-native.
-import renderer from 'react-test-renderer';
+import renderer, {act} from 'react-test-renderer';
 
-it('renders correctly', () => {
-  renderer.create(<App />);
+it('renders correctly', async () => {
+  // The app first checks the stored login (nothing stored in the test), then shows the login screen.
+  await act(async () => {
+    renderer.create(<App />);
+  });
 });

@@ -14,6 +14,11 @@ export async function listVehicles() {
   return data.vehicles;
 }
 
+export async function getVehicle(vehicleId: string) {
+  const { data } = await api.get(`/vehicles/${vehicleId}`);
+  return data.vehicle;
+}
+
 export async function createVehicle(payload: CreateVehiclePayload) {
   const { data } = await api.post('/vehicles', payload);
   return data.vehicle;

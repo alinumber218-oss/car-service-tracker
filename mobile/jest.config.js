@@ -1,5 +1,6 @@
 module.exports = {
   preset: 'react-native',
+  setupFiles: ['<rootDir>/jest.setup.js'],
   transformIgnorePatterns: [
     'node_modules/(?!(' +
       '(jest-)?react-native' +
@@ -7,6 +8,7 @@ module.exports = {
       '|@react-navigation' +
       '|react-native-safe-area-context' +
       '|react-native-screens' +
+      '|react-native-keychain' +
       ')/)',
   ],
 };

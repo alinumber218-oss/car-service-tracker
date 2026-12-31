@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Button, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { login } from '../services/authApi';
+import { errorMessage } from '../utils/errorMessage';
 
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
     setError(null);
+    setBusy(true);
     try {
-      await login({ email, password });
+      await login({ email: email.trim(), password });
       navigation.replace('VehicleList');
-    } catch (err: any) {
-      setError(err?.response?.data?.error ?? 'Login failed. Please try again.');
+    } catch (err) {
+      setError(errorMessage(err, 'Login failed. Please try again.'));
+      setBusy(false);
     }
   };
 
@@ -36,7 +40,10 @@ export default function LoginScreen({ navigation }: any) {
         onChangeText={setPassword}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Log In" onPress={handleLogin} />
+      {busy ? <ActivityIndicator /> : <Button title="Log In" onPress={handleLogin} />}
+      <TouchableOpacity style={styles.link} onPress={() => navigation.navigate('Register')}>
+        <Text style={styles.linkText}>Create an account</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -52,4 +59,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   error: { color: 'red', marginBottom: 16 },
+  link: { marginTop: 24, alignItems: 'center' },
+  linkText: { color: '#2563eb' },
 });

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearRefreshToken, loadRefreshToken } from './tokenStore';
 
 /**
  * Base URL for the API Gateway.
@@ -21,9 +22,15 @@ export const api = axios.create({
 });
 
 let accessToken: string | null = null;
+let onAuthLost: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+}
+
+/** The app registers one callback that sends the user back to the login screen. */
+export function setOnAuthLost(callback: (() => void) | null) {
+  onAuthLost = callback;
 }
 
 api.interceptors.request.use((config) => {
@@ -33,3 +40,65 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+type RefreshResult = { token: string } | { denied: boolean };
+let refreshing: Promise<RefreshResult> | null = null;
+
+/**
+ * Trades the stored refresh token for a new access token. Several requests failing at once share one refresh.
+ * "denied": the server refused the refresh token (it is deleted from the Keychain). Otherwise the server could not
+ * be reached and the token is kept, so the user is not logged out by a bad connection.
+ */
+function refreshAccessToken(): Promise<RefreshResult> {
+  if (!refreshing) {
+    refreshing = (async (): Promise<RefreshResult> => {
+      const refreshToken = await loadRefreshToken();
+      if (!refreshToken) {return { denied: true };}
+      try {
+        // A plain axios call: the interceptors below must not see this request.
+        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken }, { timeout: 10000 });
+        setAccessToken(data.accessToken);
+        return { token: data.accessToken as string };
+      } catch (err: any) {
+        const status = err?.response?.status;
+        if (status === 401 || status === 400) {
+          await clearRefreshToken();
+          return { denied: true };
+        }
+        return { denied: false };
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+/** At app start: returns true when a stored refresh token gave us a working access token. */
+export async function restoreAccessToken(): Promise<boolean> {
+  const result = await refreshAccessToken();
+  return 'token' in result;
+}
+
+const NO_REFRESH = /^\/auth\/(login|register|refresh)/;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error?.config as any;
+    if (error?.response?.status === 401 && config && !config._retried && !NO_REFRESH.test(config.url ?? '')) {
+      config._retried = true;
+      const result = await refreshAccessToken();
+      if ('token' in result) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${result.token}`;
+        return api(config);
+      }
+      if (result.denied) {
+        setAccessToken(null);
+        onAuthLost?.();
+      }
+    }
+    return Promise.reject(error);
+  },
+);
