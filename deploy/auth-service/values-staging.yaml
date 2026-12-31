@@ -3,6 +3,13 @@ replicaCount: 2
 
 config:
   CORS_ORIGIN: "https://staging.car-tracker.local"
+  # SMS login on staging runs with the fake provider: no SMS is sent, the code is written to the pod log
+  # (kubectl logs deploy/auth-service -n car-tracker-staging | grep fake-sms).
+  SMS_PROVIDER: "fake"
+  SMS_ALLOW_FAKE: "true"
+
+features:
+  sms_login: true
 
 route:
   hostnames:

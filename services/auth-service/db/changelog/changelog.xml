@@ -8,5 +8,6 @@
          already run: Liquibase stores a checksum of each changeset and refuses to continue when one
          changes. -->
     <include file="001-init.sql" relativeToChangelogFile="true"/>
+    <include file="002-sms.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

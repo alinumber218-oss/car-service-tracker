@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { normalizePhone } from './sms/phone';
 import rateLimit, { RateLimitRequestHandler } from 'express-rate-limit';
 
 export interface RateLimits {
@@ -9,6 +10,10 @@ export interface RateLimits {
   loginFailuresPerEmail: number;
   /** Refresh requests per client address in one window. */
   refreshPerIp: number;
+  /** SMS requests and code checks per client address in one window. */
+  smsPerIp: number;
+  /** SMS code requests per phone number in one window (each one costs money and can annoy a real person). */
+  smsPerPhone: number;
 }
 
 const num = (name: string, fallback: number) => {
@@ -22,6 +27,8 @@ export function rateLimitsFromEnv(): RateLimits {
     authPerIp: num('RATE_LIMIT_AUTH_PER_IP', 30),
     loginFailuresPerEmail: num('RATE_LIMIT_LOGIN_FAILURES_PER_EMAIL', 5),
     refreshPerIp: num('RATE_LIMIT_REFRESH_PER_IP', 60),
+    smsPerIp: num('RATE_LIMIT_SMS_PER_IP', 20),
+    smsPerPhone: num('RATE_LIMIT_SMS_PER_PHONE', 5),
   };
 }
 
@@ -44,5 +51,10 @@ export function createLimiters(limits: RateLimits) {
       keyGenerator: (req: Request) => String(req.body?.email ?? '').trim().toLowerCase() || req.ip || 'unknown',
     }),
     refreshPerIp: limiter(limits.windowMs, limits.refreshPerIp),
+    smsPerIp: limiter(limits.windowMs, limits.smsPerIp),
+    smsPerPhone: limiter(limits.windowMs, limits.smsPerPhone, {
+      // The number is in the body; a request without a usable one falls back to the address.
+      keyGenerator: (req: Request) => normalizePhone(req.body?.phone) ?? req.ip ?? 'unknown',
+    }),
   };
 }

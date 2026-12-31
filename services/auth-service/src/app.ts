@@ -2,10 +2,12 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errors';
-import { RateLimits } from './rateLimits';
+import { RateLimits, rateLimitsFromEnv } from './rateLimits';
 import { createAuthRouter } from './routes/auth';
+import { createSmsRouter } from './routes/sms';
+import { SmsProvider } from './sms/types';
 
-export function createApp(options: { rateLimits?: RateLimits } = {}) {
+export function createApp(options: { rateLimits?: RateLimits; smsProvider?: SmsProvider } = {}) {
   const app = express();
 
   // One proxy (the gateway) sits in front of the service; use the client address it reports, not its own.
@@ -20,6 +22,8 @@ export function createApp(options: { rateLimits?: RateLimits } = {}) {
   });
 
   app.use('/auth', createAuthRouter(options.rateLimits));
+  // SMS login exists only when a provider is given (index.ts does that when the sms_login flag is on).
+  if (options.smsProvider) app.use('/auth', createSmsRouter(options.smsProvider, options.rateLimits ?? rateLimitsFromEnv()));
 
   // Keep last
   app.use(notFound);

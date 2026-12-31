@@ -14,7 +14,7 @@ suite('auth-service API (real PostgreSQL)', () => {
   let app: import('express').Express;
   let createApp: typeof import('./app').createApp;
   // The tests register dozens of users from one address; the limits get their own tests below.
-  const relaxed = { windowMs: 60_000, authPerIp: 10_000, loginFailuresPerEmail: 10_000, refreshPerIp: 10_000 };
+  const relaxed = { windowMs: 60_000, authPerIp: 10_000, loginFailuresPerEmail: 10_000, refreshPerIp: 10_000, smsPerIp: 10_000, smsPerPhone: 10_000 };
   let pool: typeof import('./db/pool').pool;
 
   beforeAll(async () => {

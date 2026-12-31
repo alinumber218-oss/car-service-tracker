@@ -11,6 +11,9 @@ and `docs/history/steps/`. Do not copy details here: link to them.
 ## [Unreleased]
 
 ### Added
+- SMS login (feature flag `sms_login`, on in staging only): link a phone number to an account, then sign in with a
+  six-digit code. The SMS provider is a setting (`SMS_PROVIDER`): `fake` for development and staging, `http` for any
+  provider with an HTTP API, or a new provider as one small file. See [docs/SMS.md](docs/SMS.md).
 - Refresh tokens rotate: every refresh returns a new refresh token and retires the old one; replaying an old one ends
   all sessions of that user. `POST /auth/logout` and `/auth/logout-all`. Rate limits on register, login (also per
   e-mail address) and refresh. The mobile app keeps the new token and logs out on the server too.
