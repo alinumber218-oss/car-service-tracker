@@ -9,3 +9,6 @@ data:
   {{- range $key, $value := .Values.config }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
+  {{- range $name, $enabled := .Values.features }}
+  FEATURE_{{ $name | upper | replace "-" "_" }}: {{ ternary "true" "false" (eq (toString $enabled) "true") | quote }}
+  {{- end }}

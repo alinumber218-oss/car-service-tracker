@@ -1,0 +1,78 @@
+# Changelog
+
+All notable changes to Car Service Tracker, one section per tagged release, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow the milestones in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+This page is the short, hand-written summary. The detailed record (every change, the commands run, the problems
+met) is generated from `docs/history/ledger.json` and lives in [docs/history/CHANGELOG.md](docs/history/CHANGELOG.md)
+and `docs/history/steps/`. Do not copy details here: link to them.
+
+## [Unreleased]
+
+### Added
+- Feature flags: a `features` map in the Helm values becomes `FEATURE_<NAME>` settings, and each service has an
+  `isEnabled()` helper. See CONTRIBUTING.md.
+- CONTRIBUTING.md and this changelog.
+
+### Pending
+- Milestone 03 (`v0.3.0`) is waiting for one work item, the mobile app fixes. Its other changes (async error
+  handling, start-up configuration checks, RabbitMQ outage tolerance, mileage validation, Node 24 and the test
+  suites) are listed in docs/history/CHANGELOG.md.
+
+## [0.6.0] - 2026-12-30
+
+### Added
+- Liquibase migrations: formatted-SQL changelogs for the auth, vehicle and servicelog databases, one small migration
+  image per service, run as a Helm pre-upgrade hook before every deploy.
+- `scripts/liquibase/test.sh`: proves that an empty database is created, a repeat run changes nothing and a database
+  made by the old runner is adopted.
+- `scripts/trivy/seed-java-db.sh`: downloads Trivy's Java database once onto the nodes.
+- `scripts/vault/unseal-when-ready.sh`: unseals Vault after a restart.
+
+### Changed
+- `scripts/migrate.sh` (docker-compose development) runs the same migration images.
+- The migration images are scanned by the pipeline; scans no longer download the Java database themselves.
+- Chart `car-service` 0.2.1.
+
+### Fixed
+- A commit id made only of digits was read by Helm as a number and broke the deploy; the tag is now always text.
+
+### Removed
+- The custom Node migration runner and its SQL files.
+
+## [0.5.0] - 2026-12-19
+
+### Added
+- Helm charts for the services, PostgreSQL and RabbitMQ, and the Vault sync, published to the Nexus Helm repository.
+- Staging and production in separate namespaces, each with its own Gateway (Gateway API, Envoy Gateway).
+- Vault in the cluster with the Vault Secrets Operator: no secrets in Git. Snapshots with a tested restore.
+- Pipeline deploys with Helm: staging automatically on `main`, production by a manual job.
+
+### Changed
+- The Kustomize files in `k8s/` are legacy (kept for MinIO until step 8).
+
+## [0.4.0] - 2026-12-11
+
+### Added
+- GitLab runner on Kubernetes, a rewritten pipeline (lint, test, build, scan), the GitLab container registry.
+- Every image is pulled through Nexus and pinned by digest (`scripts/ci/pin-digests.py`).
+- Trivy scans with a cached database and a dated, expiring `.trivyignore`.
+
+### Fixed
+- Express and base-image vulnerabilities found by the first scans.
+
+## [0.2.0] - 2026-12
+
+### Added
+- Nexus repositories for npm, Maven/Gradle and Docker; builds download through Nexus.
+
+## [0.1.0] - 2026-12
+
+### Added
+- GitLab planning: labels, milestones, work items and wiki created from `scripts/gitlab/plan.json`.
+
+[Unreleased]: http://ali-devops:8080/mygroup/car-service/-/compare/v0.6.0...main
+[0.6.0]: http://ali-devops:8080/mygroup/car-service/-/compare/v0.5.0...v0.6.0
+[0.5.0]: http://ali-devops:8080/mygroup/car-service/-/compare/v0.4.0...v0.5.0
+[0.4.0]: http://ali-devops:8080/mygroup/car-service/-/compare/v0.2.0...v0.4.0

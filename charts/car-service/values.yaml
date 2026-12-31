@@ -99,3 +99,6 @@ securityContext:
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+# Feature flags: name: true|false. Anything not listed is off. Becomes FEATURE_<NAME> (see CONTRIBUTING.md).
+features: {}
