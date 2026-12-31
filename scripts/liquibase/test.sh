@@ -42,8 +42,8 @@ kubectl -n "$tns" wait --for=condition=Ready pod/pg --timeout=240s >/dev/null ||
 for _ in $(seq 1 30); do kubectl -n "$tns" exec pg -- pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
 sleep 3
 sql() { kubectl -n "$tns" exec pg -- psql -U postgres -v ON_ERROR_STOP=1 -Atq "$@"; }
-sql -c "CREATE ROLE auth_svc LOGIN PASSWORD 'testpw'" -c "CREATE ROLE core_svc LOGIN PASSWORD 'testpw'" >/dev/null
-for pair in auth:auth_svc authold:auth_svc vehicle:core_svc servicelog:core_svc servicelogold:core_svc; do
+sql -c "CREATE ROLE auth_svc LOGIN PASSWORD 'testpw'" -c "CREATE ROLE vehicle_svc LOGIN PASSWORD 'testpw'" -c "CREATE ROLE servicelog_svc LOGIN PASSWORD 'testpw'" >/dev/null
+for pair in auth:auth_svc authold:auth_svc vehicle:vehicle_svc servicelog:servicelog_svc servicelogold:servicelog_svc; do
   sql -c "CREATE DATABASE ${pair%%:*} OWNER ${pair#*:}" >/dev/null
 done
 ok "PostgreSQL up with the same kind of roles as the environments"
@@ -65,8 +65,8 @@ showlog() { echo "      --- last lines of the log:"; tail -n 12 "/tmp/$1.log" | 
 count() { sql -d "$1" -c "$2" 2>/dev/null; }
 
 A="DATABASE_URL=postgresql://auth_svc:testpw@pg:5432/auth"
-V="VEHICLE_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/vehicle"
-S="SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelog"
+V="VEHICLE_DATABASE_URL=postgresql://vehicle_svc:testpw@pg:5432/vehicle"
+S="SERVICELOG_DATABASE_URL=postgresql://servicelog_svc:testpw@pg:5432/servicelog"
 
 echo "--- 3. empty databases"
 runmig mig-auth car-migrations-auth:test "$A" DATABASE_URL:. && ok "auth-service: migrated an empty database" || { bad "auth-service migration failed"; showlog mig-auth; }
@@ -90,12 +90,12 @@ done
 
 echo "--- 5. databases that already have the schema (made before Liquibase by the old runner, whose SQL is the first changeset)"
 kubectl -n "$tns" exec -i pg -- psql -U auth_svc -d authold -v ON_ERROR_STOP=1 -q -f - < services/auth-service/db/changelog/001-init.sql >/dev/null 2>&1 && ok "old schema applied to authold" || bad "could not apply the old auth SQL"
-kubectl -n "$tns" exec -i pg -- psql -U core_svc -d servicelogold -v ON_ERROR_STOP=1 -q -f - < services/service-log-service/db/changelog/servicelog/001-init.sql >/dev/null 2>&1 && ok "old schema applied to servicelogold" || bad "could not apply the old servicelog SQL"
+kubectl -n "$tns" exec -i pg -- psql -U servicelog_svc -d servicelogold -v ON_ERROR_STOP=1 -q -f - < services/service-log-service/db/changelog/servicelog/001-init.sql >/dev/null 2>&1 && ok "old schema applied to servicelogold" || bad "could not apply the old servicelog SQL"
 before=$(count authold "select count(*) from users")
 runmig mig-auth3 car-migrations-auth:test "DATABASE_URL=postgresql://auth_svc:testpw@pg:5432/authold" DATABASE_URL:. && ok "auth-service: Liquibase adopted the existing database" || { bad "adopting authold failed"; showlog mig-auth3; }
 [ "$(count authold "select count(*) from databasechangelog")" = "1" ] && ok "authold: recorded 1 change" || bad "authold: databasechangelog is not 1 row"
 [ "$(count authold "select count(*) from users")" = "$before" ] && ok "authold: existing rows untouched" || bad "authold: rows changed"
-runmig mig-slog3 car-migrations-service-log:test "SERVICELOG_DATABASE_URL=postgresql://core_svc:testpw@pg:5432/servicelogold" SERVICELOG_DATABASE_URL:servicelog && ok "service-log-service: Liquibase adopted servicelogold" || { bad "adopting servicelogold failed"; showlog mig-slog3; }
+runmig mig-slog3 car-migrations-service-log:test "SERVICELOG_DATABASE_URL=postgresql://servicelog_svc:testpw@pg:5432/servicelogold" SERVICELOG_DATABASE_URL:servicelog && ok "service-log-service: Liquibase adopted servicelogold" || { bad "adopting servicelogold failed"; showlog mig-slog3; }
 [ "$(count servicelogold "select count(*) from service_types")" = "$types" ] && ok "servicelogold: same service types as a fresh database ($types)" || bad "servicelogold: service types differ from a fresh database"
 
 [ "$fail" -eq 0 ] && echo "Liquibase test passed: empty databases are created, repeats change nothing, old databases are adopted." || { echo "Liquibase test FAILED."; exit 1; }

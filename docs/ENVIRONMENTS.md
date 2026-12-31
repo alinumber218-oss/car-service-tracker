@@ -18,8 +18,11 @@ step 8 (Ceph with an S3 gateway). The `reminder` and `notification` databases ar
 created either, because those services do not exist yet.
 
 PostgreSQL has a superuser (`postgres`) used only for administration and one login role
-per service: `auth_svc` owns the `auth` database, `core_svc` owns `vehicle` and
-`servicelog`. The services connect as their own role. The old setup used one all-powerful
+per service: `auth_svc` owns the `auth` database, `vehicle_svc` owns `vehicle` and
+`servicelog_svc` owns `servicelog`. Each service connects as its own role, and only the owner
+can connect to its database. (Environments built before step 7 had one shared `core_svc` role;
+`scripts/vault/split-db-roles.sh` converts them and
+`scripts/vault/cleanup-core-leftovers.sh` removes the old role.) The old setup used one all-powerful
 `app_user` for everything.
 
 ## 1. Check the charts

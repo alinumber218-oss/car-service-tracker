@@ -24,14 +24,15 @@ for n in $names; do
 done
 
 rand() { openssl rand -hex 24; }
-pg=$(rand); auth_pw=$(rand); core_pw=$(rand); mq_pw=$(rand)
+pg=$(rand); auth_pw=$(rand); veh_pw=$(rand); slog_pw=$(rand); mq_pw=$(rand)
 access=$(openssl rand -hex 32); refresh=$(openssl rand -hex 32)
 create() { kubectl -n "$ns" create secret generic "$@"; }
 
 create postgres-credentials \
   --from-literal=POSTGRES_PASSWORD="$pg" \
   --from-literal=AUTH_DB_PASSWORD="$auth_pw" \
-  --from-literal=CORE_DB_PASSWORD="$core_pw"
+  --from-literal=VEHICLE_DB_PASSWORD="$veh_pw" \
+  --from-literal=SERVICELOG_DB_PASSWORD="$slog_pw"
 create rabbitmq-credentials \
   --from-literal=RABBITMQ_DEFAULT_USER=app \
   --from-literal=RABBITMQ_DEFAULT_PASS="$mq_pw"
@@ -40,10 +41,10 @@ create auth-service-secrets \
   --from-literal=JWT_ACCESS_SECRET="$access" \
   --from-literal=JWT_REFRESH_SECRET="$refresh"
 create vehicle-service-secrets \
-  --from-literal=VEHICLE_DATABASE_URL="postgresql://core_svc:${core_pw}@postgres:5432/vehicle" \
+  --from-literal=VEHICLE_DATABASE_URL="postgresql://vehicle_svc:${veh_pw}@postgres:5432/vehicle" \
   --from-literal=JWT_ACCESS_SECRET="$access"
 create service-log-service-secrets \
-  --from-literal=SERVICELOG_DATABASE_URL="postgresql://core_svc:${core_pw}@postgres:5432/servicelog" \
+  --from-literal=SERVICELOG_DATABASE_URL="postgresql://servicelog_svc:${slog_pw}@postgres:5432/servicelog" \
   --from-literal=JWT_ACCESS_SECRET="$access" \
   --from-literal=RABBITMQ_URL="amqp://app:${mq_pw}@rabbitmq:5672"
 echo "Created: $names (namespace $ns)"

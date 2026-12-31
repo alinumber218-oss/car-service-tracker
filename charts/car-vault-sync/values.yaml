@@ -21,4 +21,3 @@ secrets:
   - auth-service-secrets
   - vehicle-service-secrets
   - service-log-service-secrets
-  - core-service-secrets      # no longer used since the split; remove it (and kv/<env>/core-service-secrets) after the cutover

@@ -16,18 +16,19 @@ postgres:
     size: 5Gi
     storageClassName: ""       # empty means the cluster's default class
   # One database per row. Each owner is a login role of its own, created on the first
-  # start; the services connect as their role, never as the superuser. A role that
-  # owns several databases appears in several rows.
+  # start (an existing environment got its roles from scripts/vault/split-db-roles.sh); the
+  # services connect as their role, never as the superuser. A role that owns several databases
+  # appears in several rows.
   databases:
     - name: auth
       owner: auth_svc
       passwordKey: AUTH_DB_PASSWORD
     - name: vehicle
-      owner: core_svc
-      passwordKey: CORE_DB_PASSWORD
+      owner: vehicle_svc
+      passwordKey: VEHICLE_DB_PASSWORD
     - name: servicelog
-      owner: core_svc
-      passwordKey: CORE_DB_PASSWORD
+      owner: servicelog_svc
+      passwordKey: SERVICELOG_DB_PASSWORD
   resources:
     requests:
       cpu: 250m

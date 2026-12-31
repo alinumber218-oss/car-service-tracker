@@ -28,6 +28,10 @@ and `docs/history/steps/`. Do not copy details here: link to them.
   it asks the Vehicle Service, passing on the user's token, and answers 503 if it gets no answer. The contract is in
   `libs/shared-types/src/ownership.ts` and is tested on both sides. Vault paths, Helm releases, migration images and
   pipeline jobs are split the same way; the pipeline removes the old `core-service` release on its next deploy.
+- Each service has its own PostgreSQL role (`vehicle_svc`, `servicelog_svc`) instead of the shared `core_svc`, and only
+  the owner can connect to a database. `scripts/vault/split-db-roles.sh` converts an existing environment without
+  downtime; `scripts/vault/cleanup-core-leftovers.sh` then removes `core_svc`, `CORE_DB_PASSWORD` and the old
+  `core-service-secrets` path. New environments get the new roles from the start.
 
 
 ## [0.6.0] - 2026-12-30

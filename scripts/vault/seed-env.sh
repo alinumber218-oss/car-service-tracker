@@ -28,16 +28,17 @@ done
 all=$(python3 - <<'PY'
 import json, secrets
 r = lambda: secrets.token_hex(24)
-pg, auth_pw, core_pw, mq = r(), r(), r(), r()
+pg, auth_pw, veh_pw, slog_pw, mq = r(), r(), r(), r(), r()
 access, refresh = secrets.token_hex(32), secrets.token_hex(32)
 print(json.dumps({
-  "postgres-credentials": {"POSTGRES_PASSWORD": pg, "AUTH_DB_PASSWORD": auth_pw, "CORE_DB_PASSWORD": core_pw},
+  "postgres-credentials": {"POSTGRES_PASSWORD": pg, "AUTH_DB_PASSWORD": auth_pw,
+                          "VEHICLE_DB_PASSWORD": veh_pw, "SERVICELOG_DB_PASSWORD": slog_pw},
   "rabbitmq-credentials": {"RABBITMQ_DEFAULT_USER": "app", "RABBITMQ_DEFAULT_PASS": mq},
   "auth-service-secrets": {"DATABASE_URL": f"postgresql://auth_svc:{auth_pw}@postgres:5432/auth",
                            "JWT_ACCESS_SECRET": access, "JWT_REFRESH_SECRET": refresh},
-  "vehicle-service-secrets": {"VEHICLE_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/vehicle",
+  "vehicle-service-secrets": {"VEHICLE_DATABASE_URL": f"postgresql://vehicle_svc:{veh_pw}@postgres:5432/vehicle",
                               "JWT_ACCESS_SECRET": access},
-  "service-log-service-secrets": {"SERVICELOG_DATABASE_URL": f"postgresql://core_svc:{core_pw}@postgres:5432/servicelog",
+  "service-log-service-secrets": {"SERVICELOG_DATABASE_URL": f"postgresql://servicelog_svc:{slog_pw}@postgres:5432/servicelog",
                                   "JWT_ACCESS_SECRET": access, "RABBITMQ_URL": f"amqp://app:{mq}@rabbitmq:5672"},
 }))
 PY
