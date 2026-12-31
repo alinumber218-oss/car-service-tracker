@@ -200,7 +200,7 @@ sonarqube-scan:
         -Dsonar.login=$SONAR_TOKEN
         -Dsonar.qualitygate.wait=true
   rules:
-    - if: '$SONAR_HOST_URL && $CI_COMMIT_BRANCH == "main"'
+    - if: '$SONAR_HOST_URL && $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
     - if: '$SONAR_HOST_URL && $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ---------------------------------------------------------------------------
@@ -240,7 +240,7 @@ sonarqube-scan:
         -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" .
     - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
 
 build:auth-service:
   <<: *build_template
@@ -289,7 +289,7 @@ build:core-service:
     - trivy image --skip-db-update --skip-java-db-update --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
       "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
 
 scan:auth-service:
   <<: *scan_template
@@ -345,7 +345,7 @@ deploy-staging:
   environment:
     name: staging
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
 
 deploy-production:
   <<: *deploy_template
@@ -355,7 +355,7 @@ deploy-production:
   environment:
     name: production
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
       when: manual
       allow_failure: true
 
@@ -378,7 +378,7 @@ package:charts:
       - dist/
     expire_in: 1 week
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
       changes:
         - charts/**/*
         - .gitlab-ci.yml
@@ -416,7 +416,7 @@ publish:charts:
       done
       [ -z "$failed" ]
   rules:
-    - if: '$NEXUS_PUBLISHER_PASSWORD && $CI_COMMIT_BRANCH == "main"'
+    - if: '$NEXUS_PUBLISHER_PASSWORD && $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
       changes:
         - charts/**/*
         - .gitlab-ci.yml
@@ -482,3 +482,61 @@ scan:core-migrations:
     TRIVY_CACHE_DIR: /trivy-cache
   needs: ["build:core-migrations"]
   allow_failure: true
+
+# ---------------------------------------------------------------------------
+# Weekly scan (docs/CI_CD.md): a pipeline schedule on main (scripts/gitlab/create-scan-schedule.sh) scans
+# the images of main's newest commit against a freshly updated vulnerability database. Only these jobs
+# run for a schedule on the build side; nothing is built or deployed.
+# ---------------------------------------------------------------------------
+
+scan:weekly:auth-service:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: auth-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+scan:weekly:core-service:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: core-service
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+scan:weekly:auth-migrations:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: auth-service-migrations
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+scan:weekly:core-migrations:
+  <<: *scan_template
+  variables:
+    SERVICE_NAME: core-service-migrations
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NON_SSL: "true"
+    TRIVY_INSECURE: "true"
+    TRIVY_CACHE_DIR: /trivy-cache
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
