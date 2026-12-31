@@ -587,3 +587,25 @@ Every command from the ledger, in order. 'you' means it must be run on your mach
   ```
   ./scripts/helm/smoke-test.sh production
   ```
+
+## S07-03 Give each service its own database role
+
+- (you) six checks passed
+
+  ```
+  ./scripts/vault/split-db-roles.sh staging
+  ```
+
+- (you) six checks passed
+
+  ```
+  ./scripts/vault/split-db-roles.sh production
+  ```
+
+## S07-04 Remove the core-service leftovers
+
+- (you) role, key and Vault path removed
+
+  ```
+  ./scripts/vault/cleanup-core-leftovers.sh production
+  ```

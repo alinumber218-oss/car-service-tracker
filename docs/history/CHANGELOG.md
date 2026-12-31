@@ -8,6 +8,11 @@ Generated from `docs/history/ledger.json` by `scripts/history/history.py render`
 
 - **S07-01** Rotate refresh tokens, add logout and rate limiting: Staging and production pass the smoke test; smoke:staging added to the pipeline
 - **S07-02** Split vehicle and service-log services: Staging and production run vehicle-service and service-log-service; core-service is removed
+- **S07-03** Give each service its own database role: Both environments run with vehicle_svc and servicelog_svc; smoke tests pass
+
+### Changed
+
+- **S07-04** Remove the core-service leftovers: No trace of core-service remains in Vault, PostgreSQL or the charts
 
 ## 06 Liquibase - v0.6.0
 

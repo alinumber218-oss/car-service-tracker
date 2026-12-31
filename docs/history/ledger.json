@@ -1613,6 +1613,62 @@
       ],
       "problems": [],
       "result": "Staging and production run vehicle-service and service-log-service; core-service is removed"
+    },
+    {
+      "id": "S07-03",
+      "date": "2026-12-31",
+      "step": "07",
+      "milestone": "07 Service split and login",
+      "type": "feature",
+      "issue": null,
+      "done": false,
+      "title": "Give each service its own database role",
+      "summary": "vehicle-service and service-log-service no longer share the PostgreSQL role core_svc. vehicle_svc owns the vehicle database and servicelog_svc owns servicelog; only the owner can connect to each database, and auth_svc is locked out of the other two. scripts/vault/split-db-roles.sh converted staging and production without downtime: it created the roles, moved ownership, wrote new passwords and URLs to Vault and restarted the services one pod at a time. New environments get the roles from the start (infra chart, seed-env.sh, create-env-secrets.sh).",
+      "why": "A compromised service pod could have used the shared role to read the other service's database.",
+      "files": [
+        "scripts/db/roles-sql.sh",
+        "scripts/vault/split-db-roles.sh",
+        "charts/car-infra/values.yaml"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/split-db-roles.sh staging",
+          "note": "six checks passed"
+        },
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/split-db-roles.sh production",
+          "note": "six checks passed"
+        }
+      ],
+      "problems": [],
+      "result": "Both environments run with vehicle_svc and servicelog_svc; smoke tests pass"
+    },
+    {
+      "id": "S07-04",
+      "date": "2026-12-31",
+      "step": "07",
+      "milestone": "07 Service split and login",
+      "type": "chore",
+      "issue": null,
+      "done": false,
+      "title": "Remove the core-service leftovers",
+      "summary": "After the split, scripts/vault/cleanup-core-leftovers.sh dropped the PostgreSQL role core_svc, removed CORE_DB_PASSWORD from kv/<env>/postgres-credentials and deleted kv/<env>/core-service-secrets in staging and production. It checks first that no service uses core_svc, that vault-sync no longer lists the old secret and that nothing is connected as core_svc. car-vault-sync is at 0.1.2 and car-infra at 0.1.1.",
+      "why": "Unused credentials and an unused role are attack surface and confusing to the next person.",
+      "files": [
+        "scripts/vault/cleanup-core-leftovers.sh",
+        "charts/car-vault-sync/values.yaml"
+      ],
+      "commands": [
+        {
+          "who": "you",
+          "cmd": "./scripts/vault/cleanup-core-leftovers.sh production",
+          "note": "role, key and Vault path removed"
+        }
+      ],
+      "problems": [],
+      "result": "No trace of core-service remains in Vault, PostgreSQL or the charts"
     }
   ]
 }
