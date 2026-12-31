@@ -41,5 +41,5 @@ app.kubernetes.io/part-of: car-service-tracker
 
 {{/* Full image reference; the tag must be given at deploy time. */}}
 {{- define "car-service.image" -}}
-{{- printf "%s:%s" (required "image.repository is required" .Values.image.repository) (required "image.tag is required: pass --set image.tag=<commit sha>" .Values.image.tag) }}
+{{- printf "%s:%s" (required "image.repository is required" .Values.image.repository) (required "image.tag is required: pass --set-string image.tag=<commit sha>" .Values.image.tag | toString) }}
 {{- end }}

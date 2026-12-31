@@ -333,7 +333,7 @@ scan:core-service:
       for svc in auth-service core-service; do
         helm upgrade --install "$svc" charts/car-service -n "car-tracker-$DEPLOY_ENV" \
           -f "deploy/$svc/values.yaml" -f "deploy/$svc/values-$DEPLOY_ENV.yaml" \
-          --set image.tag="$CI_COMMIT_SHORT_SHA" $ROLLBACK --timeout 5m
+          --set-string image.tag="$CI_COMMIT_SHORT_SHA" $ROLLBACK --timeout 5m
       done
     - helm list -n "car-tracker-$DEPLOY_ENV"
 
